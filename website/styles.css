@@ -403,6 +403,9 @@ body {
     }
     & .studio { grid-template-columns: auto minmax(0, 1fr); gap: 80px; }
     & .masthead { flex-wrap: wrap; }
+    /* About starts on the same left edge as the masthead's studio text. */
+    & .studio-detail { padding-left: var(--studio-copy-left, calc(var(--layout-column) + 15px + var(--layout-inset))); }
+    & :is(.studio-detail-copy, .studio-close) { margin-left: 0; }
     /* Index filters wrap onto their own row, aligned with the studio copy. */
     & .index-filters {
       position: static;

@@ -53,10 +53,16 @@ async function start() {
   });
   mobileViewport.addEventListener('change', () => setMobileMenu(false));
   const masthead = document.querySelector('.masthead');
-  new ResizeObserver(() => {
+  const mastheadCopy = document.querySelector('.highlight-about');
+  const measureMasthead = () => {
     const top = masthead.getBoundingClientRect().bottom + 24;
     document.documentElement.style.setProperty('--index-top', `${top}px`);
-  }).observe(masthead);
+    // About aligns its copy with the masthead's studio text on wide screens.
+    const left = mastheadCopy?.getBoundingClientRect().left;
+    if (left) document.documentElement.style.setProperty('--studio-copy-left', `${left}px`);
+  };
+  new ResizeObserver(measureMasthead).observe(masthead);
+  window.addEventListener('resize', measureMasthead);
   new ResizeObserver(() => {
     document.documentElement.style.setProperty('--footer-height', `${document.querySelector('.site-footer').getBoundingClientRect().height}px`);
   }).observe(document.querySelector('.site-footer'));

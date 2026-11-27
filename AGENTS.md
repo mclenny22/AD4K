@@ -134,7 +134,8 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   Reduced motion keeps the dot.
   Project opens a random published project's detail, excluding the currently
   open project when another is available. About (`#about`) uses studio
-  settings and selected clients. On mobile MENU becomes CLOSE and reveals
+  settings and selected clients; from 1101px its copy and Back link start on the
+  masthead studio text's measured left edge (`--studio-copy-left`). On mobile MENU becomes CLOSE and reveals
   a horizontal row beneath the logo; studio copy moves below that row while
   the rail keeps its size. Selection, outside click and Escape close the menu.
 - `website/orbit.js` implements the CMS-backed infinite Index field with a
@@ -274,15 +275,15 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   the system sans-serif renders until font files are self-hosted. Navigation is a
   side nav beside a raised content surface; below 901px it becomes a sticky top bar,
   and the project editor's sticky header only offsets itself in that layout.
+  The side nav's brand link shows the studio logo animation instead of text (112px
+  wide, 84px in the narrow top bar; `cms/admin/admin-logo.js`, reusing
+  `/assets/ad4k-1.json` and the local Lottie player). It plays once on load and on
+  each non-touch hover, and stays on its opening frame for reduced motion.
   `docs/prototypes/admin-astryx.html` is the standalone dummy-data prototype. Project
   creation/editing replaces the main content with a full-page editor, keeping
   Projekte active in the navigation. Its sticky heading shows the project name,
   a back arrow and Save/Cancel actions. Back/Cancel return to the list with focus
   and scroll restored; unsaved drafts are discarded on reopening. Metadata and
-  The side nav's brand link shows the studio logo animation instead of text (112px
-  wide, 84px in the narrow top bar; `cms/admin/admin-logo.js`, reusing
-  `/assets/ad4k-1.json` and the local Lottie player). It plays once on load and on
-  each non-touch hover, and stays on its opening frame for reduced motion.
   thumbnail controls sit above the full-width layout canvas; dragging autoscrolls
   the page. Image creation/editing opens a right-side modal drawer with fixed headers/actions,
   scrolling form content, native focus containment and Escape dismissal. Image
@@ -315,13 +316,13 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   assets and their assignments in one transaction, then removes stored uploads.
   `/api/images/batch` validates the whole selection and applies status/relation
   changes in one transaction, preserving unrelated metadata and relations.
+  Dropping files anywhere on Alle Assets shows a drop overlay and opens the upload
+  drawer with all dropped files queued (not while the drawer is already open).
   Multi-file selection/drop uploads each file in a separate request, derives its
   dimensions and shares tags, project assignments and visibility. The queue shows
   remaining files and retries only unfinished uploads after a failure. Per-file
   upload limits remain unchanged. Portfolio export uses the selected project
   when grouping a shared image; all-project export includes each image once.
-  Dropping files anywhere on Alle Assets shows a drop overlay and opens the upload
-  drawer with all dropped files queued (not while the drawer is already open).
   Projects reorder through pointer dragging (mouse/touch) or Up/Down on row grips.
   `/api/projects/reorder` validates the complete ID list and saves positions in one
   transaction; new projects append. New projects start unpublished (editor checkbox
