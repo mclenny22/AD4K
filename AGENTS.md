@@ -7,10 +7,14 @@ Layout (see `README.md` for a plain-language map):
 
 - `website/`: public portfolio (HTML/CSS/JS, `assets/`).
 - `cms/`: `server.py` (CMS + APIs), `admin/` (editor UI, served at
-  `/admin-assets/`), `seed/` (`content.json` and root-level seed images),
+  `/admin-assets/`), `seed/` (`content.json` and 22 generated colour sample images for local
+  databases and tests; never uploaded),
   `strato/` (PHP/Apache/MariaDB adapter), `preview.py`.
 - `scripts/build_upload.py`: builds the ignored `upload-to-webspace/`, the only
-  folder that is uploaded to the webspace.
+  folder that is uploaded to the webspace. `scripts/deploy.py` publishes it.
+  It assembles in the system temp folder and rsyncs into the output in place:
+  deleting or renaming folders inside this iCloud Drive checkout leaves empty
+  `tmp…` / `… 2` copies behind, so never stage temporary folders here.
 - `data/`: ignored local databases and secrets. `tests/`, `docs/`.
 
 Retired prototypes and the removed Vercel deployment are recoverable from Git
@@ -40,6 +44,14 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   detail); Index category filters are hidden. The
   wide masthead uses the alternate studio copy with an inline opening
   sentence, muted body text and lighter Instagram and Imprint labels.
+  Below 1101px the masthead copy shows only on the landing view; Index,
+  About and project pages keep a compact logo + menu header (`index-open`,
+  `about-open`, `project-open` root classes), and About copy aligns with the
+  opening A. The rail sits 12.5px above the bottom and uses `svh` units. At
+  600px or less the logo shrinks so its artwork clears the fixed 72px
+  MENU/CLOSE button, and the open menu shows Highlight, Index, Project and
+  About as names instead of numbers. Rail captions use the uppercase
+  title-over-services style (no client) at every width.
   The animation canvas sits flush with the viewport's top-left corner on
   landing and project pages. The masthead copy uses fixed 13px type at 1.2 line height (the logo
   scales with that line height), sits
@@ -68,9 +80,11 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   with cover cropping.
   Project tiles have a 12.5px horizontal gap. On wide screens the rail also
   sits 12.5px above the viewport bottom.
-  The AD4K logo and menu shapes are local, unmodified Figma SVG exports in
-  `website/assets/`. Desktop and mobile logo exports keep their native sizes
-  (460 × 34 and 203 × 34); the desktop asset includes its own whitespace.
+  Every visible AD4K logo (site masthead, imprint, admin side nav) is the animated
+  Lottie logo (`ad4k-1.json`); the imprint reuses the masthead markup and
+  `studio-logo.js`, with the header in normal flow. The older static
+  `ad4k-logo*.svg` exports remain in `website/assets/` but no page uses them;
+  `social-preview.png` is still a static card rendered from them.
 - Typography follows the new screens: 11px / 13px body, 8px / 10px metadata
   labels and 14px / 16px mobile MENU/CLOSE. Waldenburg has a system sans-serif
   fallback until licensed font files are supplied. CMS studio copy splits at
@@ -246,10 +260,11 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
 
 - `cms/server.py` retains the integrated V1 CMS APIs and admin behavior.
   Frontend assets and admin assets have separate routes to avoid CSS conflicts.
-  Admin CSS/JS live under `/admin-assets/`. Existing root-level showcase image
-  URLs remain valid through `cms/seed/images/`; uploaded images use `/uploads/`.
-  Static serving restricts resolved paths to asset directories. Live data,
-  and source files outside `website/` and `cms/admin/` are not served.
+  Admin CSS/JS live under `/admin-assets/`. Locally, the seed data's root-level
+  sample image URLs (`/name.jpg`) are served from `cms/seed/images/`; uploaded
+  images use `/uploads/`. Static serving restricts resolved paths to asset
+  directories. Live data and source files outside `website/` and `cms/admin/`
+  are not served.
 - `data/projects.db` stores projects and studio settings. `data/images.db`
   stores images, tags and image-to-project relations. An asset can have many tags and many projects. Startup drops the legacy
   `one_project_per_image` index, preserving existing links.
@@ -342,9 +357,11 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
 
 - The active website and editor run at https://www.ad4k.studio and /admin.
   Production uses STRATO MariaDB and webspace uploads in /ad4k-live/uploads.
-  Run `python3 scripts/build_upload.py` to generate `upload-to-webspace/`.
-  Upload its contents into `/ad4k-live/` over SFTP and preserve the server's
-  `uploads/` and `private/config.php`. Git pushes do not deploy.
+  `python3 scripts/deploy.py` builds `upload-to-webspace/` and mirrors it to
+  `/ad4k-live/` over SFTP (password typed by the user into an SSH control
+  connection; agents never enter it), setting 644/755 modes and deleting stale
+  files while never touching `uploads/` or `private/config.php`. Git pushes do
+  not deploy.
   `cms/strato/dispatch.py` patches `cms.server` to use MariaDB and the
   `config.php` secrets. Read docs/DEPLOYMENT.md for the layout and history,
   and keep it current when hosting changes.

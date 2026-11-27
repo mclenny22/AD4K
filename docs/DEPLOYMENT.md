@@ -16,10 +16,9 @@
 `python3 scripts/build_upload.py` generates `upload-to-webspace/` with:
 
 - the public website files and `assets/` (from `website/`)
-- the root-level seed images (from `cms/seed/images/`), so their original URLs keep working
 - `admin-assets/` (from `cms/admin/`)
 - `api.php`, `.htaccess` and `.user.ini` (from `cms/strato/`)
-- `private/`: `dispatch.py`, the CMS code in `private/cms/server.py`, and PyMySQL
+- `private/`: `.htaccess` (deny all), `dispatch.py`, the CMS code in `private/cms/server.py`, and PyMySQL
 
 Only on the server, never in the upload folder or Git:
 
@@ -28,14 +27,23 @@ Only on the server, never in the upload folder or Git:
 
 ### Routine update
 
-Upload the **contents** of `upload-to-webspace/` into `/ad4k-live/`,
-overwriting matching files and including both hidden files. Keep `uploads/` and
-`private/config.php`. A full folder replacement must carry those two items over
-before it goes live. The database stays in place.
+Run `python3 scripts/deploy.py`. It builds, opens an SSH control connection
+(`/tmp/ad4k-strato.sock`, you type the password), lists `/ad4k-live` over SFTP
+(STRATO allows no shell), then uploads new/changed files, sets files to 644 and
+folders to 755, and deletes remote files that are no longer in the build.
+`uploads/` and `private/config.php` are excluded from both uploading and
+deletion.
 
-The 27 November 2026 folder cleanup renamed the CMS package from `backend` to
-`cms`. The first upload after it adds `private/cms/`. The old
-`private/backend/` folder on the server is then unused and can be deleted.
+Uploaded files must be world-readable: an owner-only (600) file returns 403.
+This happened briefly on 27 November 2026 when permissions were copied from
+local files, and is why the script sets modes explicitly.
+
+On 27 November 2026 the first clean deploy removed the old `private/backend/`
+folder, six unused SVGs and the migration health check `readiness.php`,
+and added `private/.htaccess` (from `cms/strato/private.htaccess`) to the build.
+The 23 original starter photos were then removed from the build and the
+server; all live media is in `uploads/`. In the repo they were replaced with
+small coloured sample images for local testing.
 
 ### How it runs
 

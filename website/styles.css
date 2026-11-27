@@ -29,8 +29,6 @@ p { margin: 0; }
 .masthead { position: fixed; z-index: 5000; inset: 15px var(--layout-inset) auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
 .studio { display: grid; grid-template-columns: calc((100vw - 60px) / 3) minmax(0, 1fr); gap: 15px; min-width: 0; flex: 1; }
 .studio-logo { display: block; height: 34px; width: 100%; overflow: hidden; }
-.studio-logo img { display: block; }
-.logo-light { display: none; }
 .about { max-width: 703px; font-weight: 500; text-transform: uppercase; color: var(--muted); }
 .about strong { display: block; color: var(--ink); font-weight: 500; }
 .mobile-menu-trigger { display: none; }
@@ -71,10 +69,9 @@ p { margin: 0; }
 .tile:focus-visible { outline-offset: -2px; }
 #status { margin: 0 var(--layout-inset) 30px; }
 .imprint-page { overflow-y: auto; }
-.imprint-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; padding: 15px var(--layout-inset); }
-.imprint-header > a:first-child { min-width: 0; overflow: hidden; }
-.imprint-header > a:last-child { flex: none; }
-.imprint-header img { display: block; }
+/* The imprint reuses the animated masthead logo, scrolling with the page. */
+.imprint-page .masthead { position: relative; inset: auto; margin: 15px var(--layout-inset) 0; }
+.imprint-back { flex: none; color: inherit; text-decoration: none; }
 .imprint-content { margin: 80px var(--layout-inset) 30px; padding-left: calc(var(--layout-column) + 15px); text-transform: uppercase; }
 .imprint-content { max-width: calc(var(--layout-column) + 15px + 580px); }
 .imprint-content h1, .imprint-content h2 { font: inherit; font-weight: 500; margin: 0 0 15px; }
@@ -83,7 +80,6 @@ p { margin: 0; }
 .imprint-content :is(address, p) { margin: 0; font-style: normal; color: var(--muted); }
 .imprint-content a { color: inherit; }
 @media (max-width: 600px) {
-  .imprint-header img { width: 203px; }
   .imprint-content { margin-top: 40px; padding-left: 0; }
 }
 .orbit-gallery { position: fixed; inset: var(--index-top, 89px) 0 0; overflow: hidden; background: var(--paper); cursor: grab; touch-action: none; user-select: none; }
@@ -115,8 +111,6 @@ p { margin: 0; }
 .project-grid.custom-layout :is(img, video) { aspect-ratio: auto; }
 .project-open { --paper: #000; --ink: #fff; --surface: #2a2a2a; }
 .project-open .masthead::before { content: ''; position: absolute; inset: -15px -15px -15px; z-index: -1; background: #000; pointer-events: none; }
-.project-open .logo-dark { display: none; }
-.project-open .logo-light { display: block; }
 .project-open .menu button { color: #fff; }
 .studio-detail { position: fixed; inset: var(--index-top, 89px) 0 0; z-index: 3000; overflow-y: auto; background: var(--paper); padding: 80px var(--layout-inset) 30px; }
 .studio-detail-copy { margin-left: calc(var(--layout-column) + 15px); max-width: 580px; text-transform: uppercase; }
@@ -225,7 +219,7 @@ body {
     overflow: visible;
   }
   & .studio-logo:focus-visible { outline-offset: -2px; }
-  & :is(.logo-dark, .logo-light, .about:not(.highlight-about)) { display: none; }
+  & .about:not(.highlight-about) { display: none; }
   & .studio-logo .logo-highlight {
     position: absolute;
     inset: calc(-1 * var(--logo-top, 15px)) auto auto calc(-1 * var(--logo-left, 15px));
@@ -339,7 +333,7 @@ body {
     & .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 15px; }
     & .studio { display: contents; }
     & .menu:not(.mobile-menu-open) { grid-area: 1 / 2; }
-    & :is(.menu:not(.mobile-menu-open), .mobile-menu-trigger) {
+    & :is(.menu:not(.mobile-menu-open), .mobile-menu-trigger, .imprint-back) {
       align-self: start;
       margin-top: calc(var(--stacked-logo-unit) * 50.921 - var(--logo-top, 15px));
     }
@@ -391,6 +385,7 @@ body {
     }
     & .studio { grid-template-columns: auto minmax(0, 1fr); gap: 80px; }
     & .masthead { flex-wrap: wrap; }
+    &.imprint-page .masthead { margin: var(--logo-top) var(--highlight-layout-inset) 0; }
     /* About starts on the same left edge as the masthead's studio text. */
     & .studio-detail { padding-left: var(--studio-copy-left, calc(var(--layout-column) + 15px + var(--layout-inset))); }
     & .studio-detail-copy { margin-left: 0; }
@@ -442,14 +437,48 @@ body {
     --tile-width: calc(var(--tile-height) * 4 / 5);
   }
   .portfolio .track { padding-inline: 0; }
-  .portfolio .tile { gap: var(--rail-caption-gap); }
-  .portfolio .tile > :is(img, video) { border-radius: 1px; }
-  .portfolio .tile :is(.meta-label, .tile-client) { display: none; }
-  .portfolio .tile-caption .caption-values { padding: 0; }
-  .portfolio .tile :is(.caption-values, .tile-services) { text-transform: uppercase; }
-  .portfolio .tile .meta-value { font-weight: 400; }
-  .portfolio .tile .tile-services { position: static; min-height: 1lh; letter-spacing: normal; opacity: 1; }
-  .portfolio .tile:is(:hover, :focus-visible) .tile-caption::after { content: none; }
+}
+
+/* Rail captions share the alternate title-over-services style at every width. */
+.portfolio .tile { gap: var(--rail-caption-gap, 11px); }
+.portfolio .tile > :is(img, video) { border-radius: 1px; }
+.portfolio .tile :is(.meta-label, .tile-client) { display: none; }
+.portfolio .tile-caption .caption-values { padding: 0; }
+.portfolio .tile :is(.caption-values, .tile-services) { text-transform: uppercase; }
+.portfolio .tile .meta-value { font-weight: 400; }
+.portfolio .tile .tile-services { position: static; min-height: 1lh; letter-spacing: normal; opacity: 1; }
+.portfolio .tile:is(:hover, :focus-visible) .tile-caption::after { content: none; }
+
+@media (max-width: 1100px) {
+  /* Compact masthead: the studio copy only shows on the landing view, so
+     Index, About and project pages are not covered by a tall fixed header. */
+  :root:is(.index-open, .about-open, .project-open) .highlight-about { display: none; }
+  .portfolio { bottom: var(--gap); }
+  body .portfolio {
+    --tile-height: max(1px, min(50svh, calc(100svh - var(--index-top, 240px) - 64px - var(--gap))));
+  }
+  /* About copy starts on the masthead copy's left edge, like the wide layout. */
+  body .studio-detail { padding-left: calc(var(--layout-inset) + var(--stacked-logo-unit) * 50.921 - var(--logo-left, 15px)); }
+  .studio-detail-copy { margin-left: 0; }
+}
+
+@media (max-width: 600px) {
+  body {
+    /* Shrink the logo so its artwork (A to ©, 377.737 canvas units) clears
+       the fixed-width MENU/CLOSE button. */
+    --mobile-trigger-width: 72px;
+    --stacked-logo-unit: min(
+      calc(var(--highlight-logo-height) / 50.923),
+      calc((100vw - 2 * var(--inset) - var(--mobile-trigger-width) - 12px) / 377.737)
+    );
+  }
+  body .mobile-menu-trigger { width: var(--mobile-trigger-width); min-width: 0; padding: 0; }
+  /* Touch has no hover reveal, so the open menu names each destination. */
+  .menu button .menu-number { display: none; }
+  .menu button:not([data-project="0"]) .menu-label,
+  .menu button[data-project="0"] .menu-highlight { display: block; }
+  body .menu.mobile-menu-open { margin-top: 20px; }
+  .menu button[data-project] { padding: 9px 12px; }
 }
 
 .service-badges { display: flex; flex-wrap: wrap; gap: 5px; grid-column: 1 / -1; margin-top: 10px; }

@@ -205,6 +205,7 @@ async function start() {
   }
   function syncShell() {
     document.documentElement.classList.toggle('index-open', showingIndex && !detailProject && !showingAbout);
+    document.documentElement.classList.toggle('about-open', showingAbout && !detailProject);
     // Category filters stay hidden; their behaviour remains available.
     filters.hidden = true;
     studioView.hidden = !showingAbout || Boolean(detailProject);

@@ -23,19 +23,14 @@ WEBSITE_FILES = (
     'index.html', 'imprint.html', 'styles.css', 'app.js', 'projects.js',
     'orbit.js', 'project-view.js', 'media.js', 'text-scramble.js',
 )
-IMAGE_SUFFIXES = {'.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'}
 
 
 def copy_site(package):
-    """Public website, CMS editor assets and the seed images at the web root."""
+    """Public website and CMS editor assets. Media lives only in the server's uploads/."""
     for name in WEBSITE_FILES:
         shutil.copy2(WEBSITE / name, package / name)
     shutil.copytree(WEBSITE / 'assets', package / 'assets', ignore=shutil.ignore_patterns('.DS_Store'))
     shutil.copytree(CMS / 'admin', package / 'admin-assets', ignore=shutil.ignore_patterns('.DS_Store'))
-    # Seed images keep their original root-level URLs (/name.jpg).
-    for image in (CMS / 'seed/images').iterdir():
-        if image.suffix.lower() in IMAGE_SUFFIXES:
-            shutil.copy2(image, package / image.name)
 
 
 def copy_runtime(package):
@@ -45,6 +40,8 @@ def copy_runtime(package):
     private = package / 'private'
     (private / 'cms').mkdir(parents=True)
     shutil.copy2(STRATO / 'dispatch.py', private / 'dispatch.py')
+    # Second lock on private/, in case the root .htaccess rule is ever bypassed.
+    shutil.copy2(STRATO / 'private.htaccess', private / '.htaccess')
     shutil.copy2(CMS / 'server.py', private / 'cms/server.py')
     subprocess.run([
         sys.executable, '-m', 'pip', 'install',
@@ -52,19 +49,27 @@ def copy_runtime(package):
         '--only-binary=:all:', '--require-hashes', '--target', str(private),
         '-r', str(STRATO / 'requirements.txt'),
     ], check=True)
+    for metadata in private.glob('*.dist-info'):
+        shutil.rmtree(metadata)  # pip bookkeeping, not needed at runtime
 
 
 def build():
     if (OUTPUT / 'private/config.php').exists() or (OUTPUT / 'uploads').exists():
         raise SystemExit(f'Move the live configuration and uploads out of {OUTPUT} before rebuilding.')
-    with TemporaryDirectory(dir=ROOT) as temporary:
+    # Assemble in the system temp folder, outside iCloud Drive, then update
+    # OUTPUT in place: only changed files are written and the folder itself is
+    # never deleted or renamed, so iCloud leaves no "tmp…" or "… 2" copies.
+    with TemporaryDirectory() as temporary:
         package = Path(temporary) / OUTPUT.name
         package.mkdir()
         copy_site(package)
         copy_runtime(package)
-        if OUTPUT.exists():
-            shutil.rmtree(OUTPUT)
-        package.rename(OUTPUT)
+        OUTPUT.mkdir(exist_ok=True)
+        subprocess.run([
+            'rsync', '--recursive', '--checksum', '--perms', '--delete',
+            '--exclude', '__pycache__', '--exclude', '.DS_Store',
+            f'{package}/', f'{OUTPUT}/',
+        ], check=True)
     print(OUTPUT)
 
 
