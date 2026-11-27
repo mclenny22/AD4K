@@ -217,20 +217,18 @@ function renderImages() {
   el.imageTable.hidden = !images.length && !filtering;
   el.libraryEmpty.hidden = images.length || filtering;
   if (!images.length && filtering) {
-    el.imageBody.innerHTML = '<tr><td colspan="8"><div class="admin-empty"><h2>Keine Ergebnisse</h2><p>Ändere die Suche oder die Filter.</p></div></td></tr>';
+    el.imageBody.innerHTML = '<tr><td colspan="7"><div class="admin-empty"><h2>Keine Ergebnisse</h2><p>Ändere die Suche oder die Filter.</p></div></td></tr>';
     return;
   }
   el.imageBody.innerHTML = images.map((image) => {
     const tags = tagNames(image);
     const projects = projectNames(image);
-    const status = image.archived ? "Archiviert" : image.published ? "Veröffentlicht" : "Entwurf";
     return `<tr>
       <td><input type="checkbox" data-library-select="${escapeHtml(image.id)}" aria-label="${escapeHtml(image.original_name)} auswählen" ${state.librarySelected.has(image.id) ? "checked" : ""} /></td>
       <td>${mediaMarkup(image, "admin-thumb")}</td>
       <td><button class="cell-button" data-edit-field="name" data-image-id="${image.id}"><span class="file-name">${escapeHtml(image.original_name)}</span><small>${escapeHtml(image.alt_text || "Kein Alternativtext")}</small></button></td>
       <td>${relationCellButton(image, "tag_ids", `<span class="tags">${tags.length ? tags.map((name) => `<span class="tag">${escapeHtml(name)}</span>`).join("") : '<span class="admin-muted">Tags auswählen</span>'}</span>`)}</td>
       <td>${relationCellButton(image, "project_ids", projects.length ? escapeHtml(projects.join(", ")) : '<span class="admin-muted">Projekt auswählen</span>')}</td>
-      <td><span class="status${status === "Veröffentlicht" ? " is-live" : ""}">${status}</span></td>
       <td class="admin-muted">${formatDate(image.created_at)}</td>
       <td><div class="row-actions">${rowMenuTrigger("image", image.id, image.original_name)}</div></td>
     </tr>`;
@@ -406,21 +404,19 @@ function renderExportImages() {
   $("#export-result-count").textContent = `${images.length} ${images.length === 1 ? "Eintrag" : "Einträge"}`;
   el.exportTable.hidden = images.length === 0;
   if (!images.length) {
-    el.exportBody.innerHTML = '<tr><td colspan="6"><div class="admin-empty"><h2>Keine Ergebnisse</h2><p>Ändere den Projekt- oder Kategoriefilter.</p></div></td></tr>';
+    el.exportBody.innerHTML = '<tr><td colspan="5"><div class="admin-empty"><h2>Keine Ergebnisse</h2><p>Ändere den Projekt- oder Kategoriefilter.</p></div></td></tr>';
     el.exportTable.hidden = false;
     return;
   }
   el.exportBody.innerHTML = images.map((image) => {
     const tags = tagNames(image);
     const projects = projectNames(image);
-    const status = image.archived ? "Archiviert" : image.published ? "Veröffentlicht" : "Entwurf";
     return `<tr class="export-row ${state.exportSelected.has(image.id) ? "is-selected" : ""}">
       <td><input class="row-checkbox" type="checkbox" data-export-image-id="${image.id}" aria-label="Auswählen: ${escapeHtml(image.original_name)}" ${state.exportSelected.has(image.id) ? "checked" : ""} /></td>
       <td>${mediaMarkup(image, "admin-thumb")}</td>
       <td><span class="file-name">${escapeHtml(image.original_name)}</span><small class="row-subtitle">${escapeHtml(image.alt_text || "Kein Alternativtext")}</small></td>
       <td><span class="tags">${tags.length ? tags.map((name) => `<span class="tag">${escapeHtml(name)}</span>`).join("") : '<span class="admin-muted">Keine Kategorien</span>'}</span></td>
       <td>${projects.length ? escapeHtml(projects.join(", ")) : '<span class="admin-muted">Kein Projekt</span>'}</td>
-      <td><span class="status${status === "Veröffentlicht" ? " is-live" : ""}">${status}</span></td>
     </tr>`;
   }).join("");
 }
@@ -689,8 +685,7 @@ function openImage(image = null, field = "name") {
   $("#image-dialog-title").textContent = image ? "Asset bearbeiten" : "Asset hinzufügen";
   $("#image-name").value = image?.original_name || "";
   $("#image-alt").value = image?.alt_text || "";
-  $("#image-published").checked = image ? Boolean(image.published && !image.archived) : true;
-  renderRelationOptions(el.imageTags, state.data.tags, image?.tag_ids || [], "image-tag");
+    renderRelationOptions(el.imageTags, state.data.tags, image?.tag_ids || [], "image-tag");
   state.selectedProjects = new Set(image?.project_ids || []);
   el.projectSelection.value = image?.project_ids[0] || "";
   el.projectValue.textContent = [...state.selectedProjects].map(id => projectFor(id)?.title).join(", ") || "Kein Projekt";
@@ -1028,8 +1023,9 @@ el.imageForm.addEventListener("submit", async (event) => {
       original_name: $("#image-name").value,
       alt_text: $("#image-alt").value,
       aspect_ratio: aspectRatio,
-      published: $("#image-published").checked,
-      archived: !$("#image-published").checked,
+      // Every uploaded asset is findable: saving always publishes, including older archived assets.
+      published: true,
+      archived: false,
       tag_names: tagIds.map((tagId) => tagFor(tagId)?.name).filter(Boolean).join(", "),
       project_ids: projectIds,
     };
@@ -1037,7 +1033,7 @@ el.imageForm.addEventListener("submit", async (event) => {
       const fields = { aspect_ratio: aspectRatio };
       if (shared.original_name !== current.original_name) fields.original_name = shared.original_name;
       if (shared.alt_text !== (current.alt_text || "")) fields.alt_text = shared.alt_text;
-      if (shared.published !== Boolean(current.published && !current.archived)) fields.published = shared.published;
+      if (!(current.published && !current.archived)) fields.published = true;
       if (!sameSelection(tagIds, current.tag_ids)) fields.tag_names = shared.tag_names;
       if (!sameSelection(projectIds, current.project_ids)) fields.project_ids = projectIds;
       await api(`/api/images/${id}`, { method: "PUT", body: mediaUploadForm(state.selectedFile, fields) });

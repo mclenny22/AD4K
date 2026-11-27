@@ -279,6 +279,10 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   Projekte active in the navigation. Its sticky heading shows the project name,
   a back arrow and Save/Cancel actions. Back/Cancel return to the list with focus
   and scroll restored; unsaved drafts are discarded on reopening. Metadata and
+  The side nav's brand link shows the studio logo animation instead of text (112px
+  wide, 84px in the narrow top bar; `cms/admin/admin-logo.js`, reusing
+  `/assets/ad4k-1.json` and the local Lottie player). It plays once on load and on
+  each non-touch hover, and stays on its opening frame for reduced motion.
   thumbnail controls sit above the full-width layout canvas; dragging autoscrolls
   the page. Image creation/editing opens a right-side modal drawer with fixed headers/actions,
   scrolling form content, native focus containment and Escape dismissal. Image
@@ -293,14 +297,15 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   Image/project row actions live in ellipsis dropdowns with edit and delete items;
   menus support arrow keys, Home/End, Escape and return focus to their trigger.
   The shared menu sits outside table overflow and closes on outside click/scroll.
-  Images have one “Veröffentlicht” checkbox: unchecked saves unpublished/archived,
-  checked saves published/unarchived. New uploads default to published in the UI
-  and API (an explicit `published=false` still uploads archived). Existing content
-  is unchanged until saved. Project assignment uses a
+  Assets have no visibility control in the admin: every uploaded asset is findable.
+  Uploads and drawer saves always send published/unarchived (saving also publishes
+  an older archived asset); the API's `published`/`archived` fields and filters stay
+  for compatibility, and an explicit `published=false` upload still archives.
+  Existing archived assets stay hidden until saved once. Project assignment uses a
   searchable multiselect combobox with keyboard
   navigation and “Kein Projekt” to clear all assignments. The library has row
-  selection checkboxes and select-all for the filtered results. The status column
-  is display-only (change visibility in the asset drawer). Tag and project cells
+  selection checkboxes and select-all for the filtered results. Neither the library
+  nor the portfolio export table has a status column. Tag and project cells
   share one searchable dropdown (`#relation-dropdown`, fixed outside the table,
   configured per field in `RELATIONS`) whose checkboxes save immediately through
   `/api/images/batch`. On a selected row changes apply to the full selection;

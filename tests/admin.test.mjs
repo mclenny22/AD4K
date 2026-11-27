@@ -66,18 +66,6 @@ function mount() {
   return { context, elements, calls, document, Element, run: code => vm.runInContext(code, context) };
 }
 
-test('new images open published, archived images unpublished and existing published images stay checked', () => {
-  const { elements, run } = mount();
-  run('openImage()');
-  assert.equal(elements.get('#image-published').checked, true);
-  assert.equal(elements.get('#image-project-id').value, '');
-  run('openImage(state.data.images[0])');
-  assert.equal(elements.get('#image-published').checked, true);
-  assert.equal(elements.get('#image-project-id').value, 'alpha');
-  run('openImage({ ...state.data.images[0], archived: 1 })');
-  assert.equal(elements.get('#image-published').checked, false);
-});
-
 test('project combobox filters names, selects with keyboard, clears and dismisses', () => {
   const { elements, document, run } = mount();
   run('openImage(state.data.images[0]); openProjectSelect()');
@@ -112,17 +100,17 @@ test('project combobox filters names, selects with keyboard, clears and dismisse
   assert.equal(trigger.attributes['aria-expanded'], 'false');
 });
 
-test('saving visibility keeps publication and archive mutually exclusive', async () => {
-  for (const published of [false, true]) {
+test('saving an asset always publishes it, including a previously archived one', async () => {
+  for (const archived of [0, 1]) {
     const { elements, calls, run } = mount();
-    run('openImage(state.data.images[0]); refresh = async () => {};');
-    elements.get('#image-published').checked = published;
+    run(`state.data.images[0].archived = ${archived}; state.data.images[0].published = ${1 - archived};
+      openImage(state.data.images[0]); refresh = async () => {};`);
     const submit = { disabled: false };
     await elements.get('#image-form').listeners.submit({ preventDefault() {}, submitter: submit });
     const request = calls.find(call => call.url === '/api/images/image');
     const payload = JSON.parse(request.options.body);
-    assert.equal(payload.published, published);
-    assert.equal(payload.archived, !published);
+    assert.equal(payload.published, true);
+    assert.equal(payload.archived, false);
     assert.equal(payload.aspect_ratio, 1.5);
     assert.deepEqual(payload.project_ids, ['alpha']);
     assert.equal(submit.disabled, false);
@@ -393,7 +381,6 @@ test('MP4 upload previews and saves video dimensions with the existing publicati
   assert.equal(preview.tagName, 'VIDEO');
   assert.equal(preview.controls, true);
   assert.equal(preview.src, 'blob:identity.mp4');
-  elements.get('#image-published').checked = true;
   await elements.get('#image-form').listeners.submit({ preventDefault() {}, submitter: { disabled: false } });
   const form = calls.find(call => call.url === '/api/images').options.body;
   assert.equal(form.get('image').name, 'identity.mp4');

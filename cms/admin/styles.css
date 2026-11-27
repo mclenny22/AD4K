@@ -204,7 +204,7 @@ button { color: inherit; }
   padding: var(--spacing-3);
   overflow-y: auto;
 }
-.admin-brand { display: flex; align-items: center; height: var(--size-element-lg); margin-bottom: var(--spacing-4); padding: 0 var(--spacing-3); color: inherit; font-weight: var(--font-weight-semibold); letter-spacing: -.01em; text-decoration: none; white-space: nowrap; }
+.admin-brand { display: flex; align-items: center; height: 54px; margin-bottom: var(--spacing-3); padding: 0 var(--spacing-3); border-radius: var(--radius-element); color: inherit; font-weight: var(--font-weight-semibold); letter-spacing: -.01em; text-decoration: none; white-space: nowrap; }
 .admin-tabs { display: grid; gap: var(--spacing-0-5); }
 .admin-account { display: grid; gap: var(--spacing-0-5); margin-top: auto; }
 .admin-tab, .admin-account > a, .admin-account > .text-button {
@@ -231,6 +231,8 @@ button { color: inherit; }
 .admin-tab.is-active { background: var(--color-background-surface); color: var(--color-text-primary); font-weight: var(--font-weight-medium); box-shadow: var(--shadow-low); }
 .admin-main { min-width: 0; margin: var(--spacing-3) var(--spacing-3) var(--spacing-3) 0; padding: var(--spacing-8); border: 1px solid var(--color-border); border-radius: var(--radius-container); background: var(--color-background-surface); }
 .admin-main > section { max-width: 1360px; margin: 0 auto; }
+.admin-logo { display: block; width: 112px; height: 54px; margin-left: calc(-1 * var(--spacing-3)); }
+.admin-logo svg { display: block; }
 
 /* Page header */
 .admin-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--spacing-4); margin-bottom: var(--spacing-6); }
@@ -302,7 +304,6 @@ tbody tr:hover { background: #00000005; }
 .select-col { width: 44px; }
 .action-col { width: 60px; text-align: right; }
 #image-table .name-col { width: 30%; }
-#image-table .status-col { width: 130px; }
 #image-table .date-col { width: 116px; }
 .admin-thumb { display: block; width: 44px; height: 44px; border-radius: var(--radius-inner); background: var(--color-background-muted); object-fit: cover; }
 .file-name { display: block; overflow: hidden; font-weight: var(--font-weight-medium); text-overflow: ellipsis; white-space: nowrap; }
@@ -436,7 +437,8 @@ html.has-open-drawer { overflow: hidden; }
 @media (max-width: 900px) {
   .admin-app { grid-template-columns: minmax(0, 1fr); }
   .admin-topbar { display: grid; grid-template-columns: 1fr auto; gap: var(--spacing-2) var(--spacing-4); height: auto; padding: var(--spacing-3) var(--spacing-4); overflow: visible; border-bottom: 1px solid var(--color-border); background: var(--color-background-body); }
-  .admin-brand { margin: 0; padding: 0; }
+  .admin-brand { height: 40px; margin: 0; padding: 0; }
+  .admin-logo { width: 84px; height: 40px; margin-left: -10px; }
   .admin-tabs { grid-column: 1 / -1; grid-row: 2; display: flex; overflow-x: auto; }
   .admin-tab { width: auto; flex: none; }
   .admin-account { display: flex; grid-row: 1; grid-column: 2; margin: 0; }
@@ -523,7 +525,6 @@ html.has-open-drawer { overflow: hidden; }
 [data-view-content="library"].is-file-drag::after { content: 'Dateien hier ablegen'; position: absolute; z-index: 15; inset: calc(-1 * var(--spacing-3)); display: grid; place-items: center; border: 2px dashed var(--color-accent); border-radius: var(--radius-container); background: #ffffffd9; color: var(--color-text-primary); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); pointer-events: none; }
 .row-menu-separator { height: 1px; margin: var(--spacing-1) calc(-1 * var(--spacing-1)); background: var(--color-border); }
 
-.image-visibility .check-field { width: 100%; }
 .project-combobox > label { font-weight: var(--font-weight-medium); }
 .project-combobox-trigger { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-3); width: 100%; font-weight: 400; text-align: left; }
 .project-combobox-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -586,7 +587,7 @@ html.has-open-drawer { overflow: hidden; }
 .project-editor-identity > div { min-width: 0; }
 .project-editor-identity .admin-eyebrow { margin: 0; }
 .project-editor-heading h1 { overflow-wrap: anywhere; font-size: var(--font-size-xl); }
-.project-editor-heading h1:focus { outline: none; }
+.admin-page .project-editor-heading h1:is(:focus, :focus-visible) { outline: none; }
 .project-back { flex: 0 0 auto; width: var(--size-element-md); padding: 0; font-size: 1.1rem; }
 .project-editor-actions { display: flex; flex: 0 0 auto; align-items: center; gap: var(--spacing-2); }
 .project-editor-details { display: grid; grid-template-columns: minmax(0, 640px) minmax(200px, 260px); justify-content: start; gap: var(--spacing-8); align-items: start; }
