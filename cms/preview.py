@@ -1,4 +1,4 @@
-"""Serve the working frontend with disposable, read-only portfolio fixtures."""
+"""Serve the working website with disposable, read-only portfolio fixtures."""
 import json
 import os
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-FRONTEND = Path(__file__).resolve().parents[1] / 'frontend'
+WEBSITE = Path(__file__).resolve().parents[1] / 'website'
 PROJECTS = (
     ('Field Notes', 'Field Office', 'Identity', '#bbc9b2', '#303c33'),
     ('After Hours', 'Night Shift', 'Motion', '#cbc0df', '#3d2857'),
@@ -55,7 +55,7 @@ class PreviewHandler(SimpleHTTPRequestHandler):
     payload, artwork = preview_content()
 
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(FRONTEND), **kwargs)
+        super().__init__(*args, directory=str(WEBSITE), **kwargs)
 
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store')

@@ -26,7 +26,7 @@ function mount(reduced = false) {
     },
     MutationObserver: class { constructor(callback) { mutation = callback; } observe() {} },
   });
-  vm.runInContext(fs.readFileSync(new URL('../frontend/media.js', import.meta.url), 'utf8').replaceAll('export function', 'function'), context);
+  vm.runInContext(fs.readFileSync(new URL('../website/media.js', import.meta.url), 'utf8').replaceAll('export function', 'function'), context);
   return { document, motion, listeners, create: (media, controls = false) => context.createMedia(media, 'Project', controls),
     visible: (target, isIntersecting) => intersection([{ target, isIntersecting }]), mutate: () => mutation() };
 }

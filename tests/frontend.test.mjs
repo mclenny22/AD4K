@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { normalizePortfolio, loadPortfolio } from '../frontend/projects.js';
-import { imagePlacement, projectRows, automaticPlacements, projectComposition } from '../frontend/project-view.js';
-import { scrambleGlyph } from '../frontend/text-scramble.js';
+import { normalizePortfolio, loadPortfolio } from '../website/projects.js';
+import { imagePlacement, projectRows, automaticPlacements, projectComposition } from '../website/project-view.js';
+import { scrambleGlyph } from '../website/text-scramble.js';
 
-const seed = JSON.parse(fs.readFileSync(new URL('../backend/seed/content.json', import.meta.url)));
+const seed = JSON.parse(fs.readFileSync(new URL('../cms/seed/content.json', import.meta.url)));
 
 test('block scramble reaches the farthest letter and restores the original glyph', () => {
   assert.equal(scrambleGlyph('A', 100, 100, 0), 'A');
@@ -161,11 +161,11 @@ async function mount(data = seed, reduced = false, step = 310, viewportWidth = 1
     cancelAnimationFrame: id => frames.delete(id),
   });
   context.window = context;
-  vm.runInContext(fs.readFileSync(new URL('../frontend/media.js', import.meta.url), 'utf8').replaceAll('export function', 'function').replace(/^import .*;\n/gm, ''), context);
-  vm.runInContext(fs.readFileSync(new URL('../frontend/project-view.js', import.meta.url), 'utf8').replaceAll('export function', 'function').replace(/^import .*;\n/gm, ''), context);
-  vm.runInContext(fs.readFileSync(new URL('../frontend/orbit.js', import.meta.url), 'utf8').replace('export function', 'function').replace(/^import .*;\n/gm, ''), context);
-  vm.runInContext(fs.readFileSync(new URL('../frontend/text-scramble.js', import.meta.url), 'utf8').replaceAll('export ', ''), context);
-  const source = fs.readFileSync(new URL('../frontend/app.js', import.meta.url), 'utf8')
+  vm.runInContext(fs.readFileSync(new URL('../website/media.js', import.meta.url), 'utf8').replaceAll('export function', 'function').replace(/^import .*;\n/gm, ''), context);
+  vm.runInContext(fs.readFileSync(new URL('../website/project-view.js', import.meta.url), 'utf8').replaceAll('export function', 'function').replace(/^import .*;\n/gm, ''), context);
+  vm.runInContext(fs.readFileSync(new URL('../website/orbit.js', import.meta.url), 'utf8').replace('export function', 'function').replace(/^import .*;\n/gm, ''), context);
+  vm.runInContext(fs.readFileSync(new URL('../website/text-scramble.js', import.meta.url), 'utf8').replaceAll('export ', ''), context);
+  const source = fs.readFileSync(new URL('../website/app.js', import.meta.url), 'utf8')
     .replace(/^import .*;\n/gm, '')
     .replace("import { loadPortfolio } from './projects.js';", '')
     .replace("import { createOrbitGrid } from './orbit.js';", '')
@@ -303,8 +303,8 @@ test('fractional offsets survive wheel, keyboard, native scroll completion and w
 });
 
 test('rail has no story controls or CSS snapping', () => {
-  const markup = fs.readFileSync(new URL('../frontend/index.html', import.meta.url), 'utf8');
-  const styles = fs.readFileSync(new URL('../frontend/styles.css', import.meta.url), 'utf8');
+  const markup = fs.readFileSync(new URL('../website/index.html', import.meta.url), 'utf8');
+  const styles = fs.readFileSync(new URL('../website/styles.css', import.meta.url), 'utf8');
   assert.ok(!markup.includes('class="stories"'));
   assert.ok(!markup.includes('class="project-context"'));
   assert.ok(!styles.includes('scroll-snap-align: start'));

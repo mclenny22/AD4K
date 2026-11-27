@@ -1,148 +1,82 @@
-# JDDL deployment record
+# Deployment record
 
-Set up on 5 October 2026. This file records the current production setup; check
-Vercel before changing resources because dashboard settings can change later.
+## Live site: STRATO (since 26 November 2026)
 
-## Website and editor
+- Website: https://www.ad4k.studio/ (the apex domain serves it too)
+- Editor: https://www.ad4k.studio/admin
+- Hosting: STRATO Hosting Starter. STRATO manages DNS for both addresses, maps
+  the domain to the webspace folder `/ad4k-live` and provides the certificate.
+- Database: STRATO MariaDB 11.8, labeled AD4K (`dbs16388751`), managed through
+  phpMyAdmin under Datenbanken.
+- Uploaded media: webspace folder `/ad4k-live/uploads/`.
+- Git pushes do **not** update the live site. Uploads over SFTP do.
 
-- Public website: https://jddl.vercel.app/
-- CMS: https://jddl.vercel.app/admin
-- GitHub repository: https://github.com/mclenny22/JDDL
-- Production branch: `main`. Vercel deploys updates pushed to this branch.
-- Vercel account/team: **Lenni's projects**, Hobby plan.
-- Team slug: `lennis-projects-3ef951fe`.
-- Project name: `jddl`.
-- Project dashboard: https://vercel.com/lennis-projects-3ef951fe/jddl
-- Environment settings: https://vercel.com/lennis-projects-3ef951fe/jddl/settings/environment-variables
-- Deployments: https://vercel.com/lennis-projects-3ef951fe/jddl/deployments
-- Verified production deployment:
-  https://vercel.com/lennis-projects-3ef951fe/jddl/FtB1PaVqM1amaWpCGBwzcRtsowF8
-- Application commit at setup: `a0e8088dd867c01bee15d034e13c60273ff51212`.
+### What is on the webspace
 
-## Database: Turso
+`python3 scripts/build_upload.py` generates `upload-to-webspace/` with:
 
-Turso is the managed SQLite-compatible database provider. It is installed through
-Vercel's Storage marketplace and connected to the JDDL project.
+- the public website files and `assets/` (from `website/`)
+- the root-level seed images (from `cms/seed/images/`), so their original URLs keep working
+- `admin-assets/` (from `cms/admin/`)
+- `api.php`, `.htaccess` and `.user.ini` (from `cms/strato/`)
+- `private/`: `dispatch.py`, the CMS code in `private/cms/server.py`, and PyMySQL
 
-- Resource name: **jddl-database**.
-- Plan at setup: **Starter**, $0/month.
-- Primary region: **EU West (Ireland)**, `dub1`.
-- Database resource ID: `01a10ddd-c401-7230-b7d8-4de4051ad10e`.
-- Vercel storage ID: `store_FlahXNLGlgN8tnf9`.
-- Integration configuration: `icfg_59hBJIBcKfzClf4KayM8ctPS`.
-- Database dashboard:
-  https://vercel.com/lennis-projects-3ef951fe/~/integrations/tursocloud/icfg_59hBJIBcKfzClf4KayM8ctPS/resources/storage/store_FlahXNLGlgN8tnf9/guides
-- Use **Open in Turso Cloud** on that dashboard to reach Turso management through
-  the existing Vercel integration.
-- Connection variables: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`.
-- Connected environments at setup: Production and Preview.
+Only on the server, never in the upload folder or Git:
 
-Production project descriptions, studio copy, image metadata, tags and image
-assignments live in this database. Tables are `projects`, `settings`, `images`,
-`tags`, `image_tags`, and `image_projects`. The private `private_config` table
-stores the initialization marker and session signing secret; it is excluded
-from content API responses.
+- `/ad4k-live/uploads/`: all media uploaded through the editor
+- `/ad4k-live/private/config.php`: database credentials, password hash and session secret
 
-The cloud database was initialized with 4 projects and 22 public images from
-`backend/seed/content.json`. The seed runs once. Later CMS edits persist across
-function instances and deployments, and are not replaced on redeployment.
+### Routine update
 
-Preview deployments currently share this database with production. CMS edits in
-an authenticated preview can therefore change production content. Separate the
-preview database before using previews for experimental content edits.
+Upload the **contents** of `upload-to-webspace/` into `/ad4k-live/`,
+overwriting matching files and including both hidden files. Keep `uploads/` and
+`private/config.php`. A full folder replacement must carry those two items over
+before it goes live. The database stays in place.
 
-## Image uploads: Vercel Blob
+The 27 November 2026 folder cleanup renamed the CMS package from `backend` to
+`cms`. The first upload after it adds `private/cms/`. The old
+`private/backend/` folder on the server is then unused and can be deleted.
 
-- Store name: **jddl-images**.
-- Store ID: `store_BQzt7yXLJj4uhzO5`.
-- Region: **Dublin, Ireland**, `dub1`.
-- Access: **Public**; anyone with an image URL can read that asset.
-- Browse uploads:
-  https://vercel.com/lennis-projects-3ef951fe/~/stores/blob/store_BQzt7yXLJj4uhzO5/manage-blobs
-- Project connections:
-  https://vercel.com/lennis-projects-3ef951fe/~/stores/blob/store_BQzt7yXLJj4uhzO5/projects
-- Connected environments: Production and Preview.
-- Variables supplied: `BLOB_READ_WRITE_TOKEN`, `BLOB_STORE_ID`,
-  `BLOB_WEBHOOK_PUBLIC_KEY`.
+### How it runs
 
-The CMS uses `BLOB_READ_WRITE_TOKEN` to upload and delete assets. New uploads use
-the `jddl/` path prefix. Image metadata and the Blob URL are stored in Turso.
-Hosted upload requests must be smaller than 4 MB. The original showcase images
-remain repository assets in `backend/static/`, copied to Vercel's CDN at build.
+`.htaccess` redirects HTTP to HTTPS, serves `/admin` as
+`admin-assets/admin.html` and routes `/api/*` to `api.php`, which starts
+`private/dispatch.py` for each request. That runs the same handler as local
+development (`cms/server.py`), with a MariaDB connection in place of SQLite.
+The entry point forwards raw multipart bodies and also handles POST uploads
+that PHP has already parsed into temporary files. `.htaccess` denies all access
+to `private/`. Session cookies are always Secure.
 
-## Passwords and secrets
+### Migration and checks (26 November 2026)
 
-The user entered the production CMS password directly into Vercel's sensitive
-`ADMIN_PASSWORD` environment variable. Its value is not recorded here or in Git.
-Use that password to log in at `/admin`. Production cookies are automatically
-marked Secure.
+The authenticated CMS content was copied from the former Turso database into
+MariaDB: 6 projects, 89 media records, 7 tags, 7 settings, 190 image-tag links
+and 85 image-project links. 87 former Blob files were copied to
+`/ad4k-live/uploads/`, and all 89 uploaded copies matched their source SHA-256.
+Two seed images keep root-relative URLs. After DNS cutover, the public API
+returned all six published projects and 88 published media items in the
+original order. MP4 byte-range requests returned 206, and the authenticated
+bootstrap endpoint rejected unsigned requests. A signed-in upload persisted
+after reload, and its served file matched the original byte for byte.
 
-Database and Blob credentials are managed by the storage integrations and stored
-as sensitive project environment variables. Do not copy their values into source,
-this document, public settings, or chat. Redeploy after environment changes.
-`ADMIN_PASSWORD` was configured for Production; previews do not have a CMS
-password unless one is explicitly added.
+### Backups
 
-## Local workspace and deployment code
+Back up the MariaDB database (phpMyAdmin export) and `/ad4k-live/uploads/`
+together. A Git checkout contains neither. No automatic backup is configured.
 
-Workspace: `/Users/lenni/Library/Mobile Documents/com~apple~CloudDocs/_Projects/_Codex/JDDL`.
+## Retired: Vercel, Turso and Blob (5 October – 26 November 2026)
 
-- `frontend/`: active website.
-- `backend/server.py`: CMS and HTTP APIs.
-- `backend/cloud.py`: Turso and Blob integration.
-- `backend/schema.sql`: cloud database schema.
-- `api/index.py`: Vercel Python function entry point.
-- `requirements.txt`: pinned cloud dependencies.
-- `vercel.json`: build settings, Dublin function region, routes and exclusions.
-- `scripts/build_vercel.py`: exports active static assets into ignored `public/`.
-- Earlier versions are in Git history; see `docs/HISTORY.md`. Local-only
-  `archive/` remnants remain ignored and excluded from function deployment.
+The site ran on Vercel before the STRATO move. The Vercel code was removed from
+this repository on 27 November 2026. It can be recovered from Git history
+before that date (e.g. commit `416e7a5`).
 
-Vercel uses the **Other** preset and the repository root. The build runs
-`python3 scripts/build_vercel.py` and serves `public/`. `/api/*` and `/admin`
-are routed to the Python function.
+These resources still exist and hold a **pre-migration** copy of the content:
 
-The 6 October 2026 source cleanup keeps the same build command and routes.
-The export now copies only runtime frontend/admin files and places seed images
-once at the CDN root, eliminating their duplicate copies under `/admin-assets/`.
-Hosting resources and environment configuration were not changed by this cleanup.
+- Vercel team `lennis-projects-3ef951fe`, project `jddl`. `jddl.vercel.app`
+  has a domain-level 307 redirect to https://www.ad4k.studio, keeping paths.
+  Disconnect the Git repository in the Vercel project settings so pushes stop
+  triggering builds that now fail. The redirect does not depend on builds.
+- Turso database `jddl-database` (Starter plan, Ireland), via the Vercel Storage integration.
+- Vercel Blob store `jddl-images` (`store_BQzt7yXLJj4uhzO5`, public, about 47 MB).
 
-Local development remains separate: run `python3 server.py` at the workspace
-root. Local content lives in ignored `data/projects.db`, `data/images.db`, and
-`uploads/`. Local credentials are in ignored `data/admin.password` and
-`data/session.secret`, unless overridden through environment variables.
-Local CMS edits do not automatically synchronize with the cloud database.
-
-## Checks and ongoing maintenance
-
-At setup, Vercel reported Ready. The public API returned 4 projects and 22 images;
-all 22 image URLs returned HTTP 200. `/admin` loaded, protected admin API requests
-and an incorrect password returned 401, and private data/source URLs returned
-404. The website was visually checked in Chrome. An authenticated production
-editing/upload check was not performed because the password was entered privately
-by the user.
-
-For changes: edit source, run the tests in `AGENTS.md`, commit and push to `main`,
-then check the Vercel deployment. Content-only edits belong in the live CMS and
-need a page refresh, not a code deployment. Back up Turso and Blob separately;
-a Git checkout does not contain live cloud edits or uploaded files. No recurring
-backup automation was configured during this setup.
-
-
-## Read-only storage check — 3 November 2026
-
-The connected Vercel store API reports `jddl-images` active/available, with 27
-files totaling 46,763,575 bytes (46.8 MB decimal), and `usageQuotaExceeded: false`.
-The current documented Hobby Blob allowance is 1 GB-month of average storage,
-plus 10 GB monthly Blob transfer: https://vercel.com/docs/vercel-blob/usage-and-pricing.
-Against 1 GB, the JDDL store alone occupies about 4.7%, leaving roughly 953 MB
-of nominal storage headroom. This is a point-in-time size comparison, not a
-measurement of all team stores or of monthly average storage/transfer/operations.
-The connector did not return the team's current billing plan; Hobby is the
-previously documented plan, not newly verified by this check.
-
-The Turso integration reports the existing Starter plan with 5 GB total database
-storage. Current database bytes were not exposed by the Vercel store API and were
-not queried directly. Uploaded image/video bytes live in Blob, not Turso, so
-moving the metadata database would not free Blob storage. No hosting resources,
-credentials, environment settings or production content were changed.
+Delete Turso and Blob only once you no longer want that copy as a fallback.

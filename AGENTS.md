@@ -3,9 +3,18 @@
 ## Active application
 
 The workspace root is the Git repository for `https://github.com/mclenny22/JDDL.git`.
-The current website is `frontend/`; retired prototypes are recoverable from Git
-history using `docs/HISTORY.md`. Ignored local `archive/` remnants are legacy
-storage and metadata, not the active source of truth.
+Layout (see `README.md` for a plain-language map):
+
+- `website/`: public portfolio (HTML/CSS/JS, `assets/`).
+- `cms/`: `server.py` (CMS + APIs), `admin/` (editor UI, served at
+  `/admin-assets/`), `seed/` (`content.json` and root-level seed images),
+  `strato/` (PHP/Apache/MariaDB adapter), `preview.py`.
+- `scripts/build_upload.py`: builds the ignored `upload-to-webspace/`, the only
+  folder that is uploaded to the webspace.
+- `data/`: ignored local databases and secrets. `tests/`, `docs/`.
+
+Retired prototypes and the removed Vercel deployment are recoverable from Git
+history using `docs/HISTORY.md`.
 
 Run `python3 server.py` from the workspace root. No dependency installation or
 frontend build is required. The dependency-free Python 3.9+ server exposes the
@@ -14,8 +23,8 @@ public site at `/`, the editor at `/admin`, and APIs at `/api/*`, defaulting to
 `data/admin.password` file unless `ADMIN_PASSWORD` is set.
 
 Run `python3 server.py --preview` for a read-only placeholder portfolio at
-`http://127.0.0.1:4175/`. It serves the current frontend files and a fixture
-`/api/public` response without opening CMS databases or cloud connections.
+`http://127.0.0.1:4175/`. It serves the current website files and a fixture
+`/api/public` response without opening CMS databases.
 
 ## Frontend
 
@@ -55,13 +64,13 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   mobile landing `801:491`, mobile project `800:471`, mobile menu `811:601`
   and Index `743:922`. V1 is the bottom-aligned horizontal rail; V2 is an
   alternate artboard, not a separate site mode.
-- `frontend/index.html`, `styles.css` and `app.js` implement the responsive
+- `website/index.html`, `styles.css` and `app.js` implement the responsive
   light portfolio. Rail thumbnails are 50vh tall and retain a 4:5 frame
   with cover cropping.
   Project tiles have a 12.5px horizontal gap. On wide screens the rail also
   sits 12.5px above the viewport bottom.
   The AD4K logo and menu shapes are local, unmodified Figma SVG exports in
-  `frontend/assets/`. Desktop and mobile logo exports keep their native sizes
+  `website/assets/`. Desktop and mobile logo exports keep their native sizes
   (460 × 34 and 203 × 34); the desktop asset includes its own whitespace.
 - Typography follows the new screens: 11px / 13px body, 8px / 10px metadata
   labels and 14px / 16px mobile MENU/CLOSE. Waldenburg has a system sans-serif
@@ -69,7 +78,7 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   its first sentence into dark/light emphasis. Footer fields remain editable
   under Studio-Informationen and appear in contact/email/address order. Empty
   CMS fields stay empty; no fabricated contact details are added.
-- `frontend/projects.js` fetches `/api/public` with caching disabled. Only
+- `website/projects.js` fetches `/api/public` with caching disabled. Only
   published projects with published, unarchived assigned images appear.
   Project titles, descriptions, clients, tags and image alt text come from
   the CMS. No demo asset fallback or hardcoded project content belongs in
@@ -77,8 +86,7 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
 - Images and MP4 videos share the existing CMS library, assignments, publication,
   thumbnail picker and layout metadata (`mime_type` identifies video; no migration).
   Upload MP4 (prefer H.264 for browser compatibility) through the media drawer;
-  dimensions derive from video metadata. Existing upload limits remain 4 MB online
-  and 20 MB locally. `frontend/media.js` renders videos in the rail, Index and detail.
+  dimensions derive from video metadata. Uploads are limited to 20 MB per file. `website/media.js` renders videos in the rail, Index and detail.
   Visible videos loop muted inline, with native controls on project pages. Reduced
   motion disables autoplay; offscreen/hidden videos pause and repeated copies load
   only when visible. Admin previews are paused. Print portfolio export includes only
@@ -129,7 +137,7 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   settings and selected clients. On mobile MENU becomes CLOSE and reveals
   a horizontal row beneath the logo; studio copy moves below that row while
   the rail keeps its size. Selection, outside click and Escape close the menu.
-- `frontend/orbit.js` implements the CMS-backed infinite Index field with a
+- `website/orbit.js` implements the CMS-backed infinite Index field with a
   radial center lens. Tiles never tilt; the centred image grows to about
   60vh (at most 82% of the width) and side images scale to zero
   (falloff 2.8, 1 = original gentle lens; `--index-falloff` in `styles.css`
@@ -152,7 +160,7 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   in over 800ms with a small directional offset. Exit clicks replace the
   pending destination. The masthead stays fixed. Reduced motion switches
   immediately. Back/Forward restores views without refetching CMS data.
-- `frontend/project-view.js` implements full-width dark project pages with
+- `website/project-view.js` implements full-width dark project pages with
   15px margins/gutters and automatic three-up, mixed, paired, full-width and
   four-up image rows. Mobile uses square heroes, stacked wide images and
   two-column rows. Automatic layouts show every remaining published project image once;
@@ -213,21 +221,20 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   from Index; explicit image links still open their selected asset as hero. Hidden heroes use a quiet
   page transition and retain the normal source focus/history restoration.
 - No frontend framework, package dependencies or frontend build is required.
-- `frontend/imprint.html` is the static imprint page, linked from the masthead
-  and site footer and included in the Vercel export. It lists Lennard Makosch,
+- `website/imprint.html` is the static imprint page, linked from the masthead
+  and site footer and included in the upload build. It lists Lennard Makosch,
   Wrangelstr. 79, Berlin; the studio contact address is a separate CMS setting.
 - Link previews use static Open Graph and social-card metadata in the initial
-  `frontend/index.html` head, so crawlers do not need JavaScript or CMS access.
-  `frontend/assets/social-preview.png` is a 1200 × 630 logo-only card rendered
+  `website/index.html` head, so crawlers do not need JavaScript or CMS access.
+  `website/assets/social-preview.png` is a 1200 × 630 logo-only card rendered
   from the existing AD4K SVG on #f6f6f6; keep its centered logo within square
   crop bounds. All hash-based project links currently share this studio card.
 
 ## Backend and content
 
 - Read `docs/DATABASE_ACCESS.md` before connecting to the database. It documents
-  the public read-only API, direct Turso connection variables and query example,
-  local SQLite access, and the connection verification status. Never record
-  database tokens in shared files.
+  the public read-only API, the STRATO MariaDB database and local SQLite
+  access. Never record database credentials in shared files.
 
 - `/api/public` supports read-only cross-origin access (GET/HEAD/OPTIONS).
   `PUBLIC_API_ORIGINS` defaults to `*`; comma-separated exact origins restrict
@@ -235,20 +242,20 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   Optional `PUBLIC_BASE_URL` resolves public image URLs against the CMS domain;
   admin payloads retain stored URLs. Integration examples are in `docs/PUBLIC_API.md`.
 
-- `backend/server.py` retains the integrated V1 CMS APIs and admin behavior.
+- `cms/server.py` retains the integrated V1 CMS APIs and admin behavior.
   Frontend assets and admin assets have separate routes to avoid CSS conflicts.
   Admin CSS/JS live under `/admin-assets/`. Existing root-level showcase image
-  URLs remain valid through `backend/static/`; uploaded images use `/uploads/`.
+  URLs remain valid through `cms/seed/images/`; uploaded images use `/uploads/`.
   Static serving restricts resolved paths to asset directories. Live data,
-  archives and source files outside the frontend are not served.
+  and source files outside `website/` and `cms/admin/` are not served.
 - `data/projects.db` stores projects and studio settings. `data/images.db`
   stores images, tags and image-to-project relations. An asset can have many tags and many projects. Startup drops the legacy
-  `one_project_per_image` index locally and in Turso, preserving existing links.
+  `one_project_per_image` index, preserving existing links.
   The `(image_id, project_id)` primary key prevents duplicate assignments.
 - `uploads/` stores persistent uploaded files. `data/`, `uploads/`, SQLite
   sidecars and session secrets are ignored by Git. Preserve these directories
   when changing code. Use SQLite backup APIs when copying live databases.
-- `backend/seed/content.json` contains the public-content snapshot for fresh
+- `cms/seed/content.json` contains the public-content snapshot for fresh
   installs. Initialization seeds only missing databases; restarting does not
   overwrite edits or repopulate intentionally emptied existing databases.
 - `/admin` uses German interface copy (the shared image/MP4 library uses “Asset hinzufügen”, “Asset bearbeiten” and “Asset speichern”): Alle Assets, Projekte, Portfolio-Export
@@ -308,41 +315,26 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   persistent backups of both storage directories. Non-local binding requires
   an explicit password. `COOKIE_SECURE=1` enables secure session cookies.
 
-## Vercel deployment
+## STRATO production
 
-- Read `docs/DEPLOYMENT.md` for the production URLs, Vercel team/project,
-  Turso database, Blob store, environment scopes and setup verification record.
-  Keep that record current when hosting resources or configuration change.
-
-- `vercel.json` selects the active app explicitly and excludes archived versions
-  from the Python function. `scripts/build_vercel.py` exports frontend, CMS assets
-  and seed images to the ignored `public/` CDN output.
-  It copies only runtime frontend/admin files, and images once at the root to
-  preserve existing image URLs. Do not reintroduce duplicate admin image copies.
-- `api/index.py` exposes the existing HTTP handler. API and `/admin` rewrites retain
-  their original routes. Cloud functions fail closed when no database is linked.
-- `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` select the persistent Turso/libSQL
-  database through `backend/cloud.py`. Cloud tables share one database; local
-  development keeps the two SQLite files. Initialization seeds once in a locked
-  transaction, with a marker and session signing secret in private_config,
-  which is never part of either public or admin content payloads.
-- Vercel requires an explicit `ADMIN_PASSWORD`. Cookies are Secure automatically.
-  Connect a public Vercel Blob store to provide `BLOB_READ_WRITE_TOKEN`; uploaded
-  assets then persist in Blob. Hosted multipart requests are limited to 4 MB to
-  fit Vercel's request limit; local uploads retain 20 MB. Existing seed images are
-  served from the CDN. Do not put secrets in source or public content settings.
-- Install pinned cloud dependencies from `requirements.txt` for deployment.
-  The local SQLite server remains dependency-free. Keep production and preview
-  databases separate when previews should not edit production content.
+- The active website and editor run at https://www.ad4k.studio and /admin.
+  Production uses STRATO MariaDB and webspace uploads in /ad4k-live/uploads.
+  Run `python3 scripts/build_upload.py` to generate `upload-to-webspace/`.
+  Upload its contents into `/ad4k-live/` over SFTP and preserve the server's
+  `uploads/` and `private/config.php`. Git pushes do not deploy.
+  `cms/strato/dispatch.py` patches `cms.server` to use MariaDB and the
+  `config.php` secrets. Read docs/DEPLOYMENT.md for the layout and history,
+  and keep it current when hosting changes.
+- The former Vercel/Turso/Blob deployment was removed from the code on
+  27 November 2026; `jddl.vercel.app` redirects to the STRATO site at the
+  Vercel domain level.
 
 ## Retired prototypes
 
 - Tracked prototype files were removed from the working tree on 6 October 2026.
   Read `docs/HISTORY.md` for their Git commit and recovery commands.
-- The ignored local `archive/` can retain legacy databases, untracked source,
-  exports and Page Test Git metadata. Preserve these local-only files.
 - Active code has no Node packages or frontend build. Node is only needed for
-  frontend verification. `public/` is generated by the Vercel export script.
+  frontend verification.
 
 ## Verification and working rules
 
@@ -357,8 +349,6 @@ Backend tests use temporary storage and an ephemeral local HTTP server; never
 modify live content for tests. Frontend tests use data fixtures and DOM stubs;
 they do not replace browser visual verification.
 
-- Ask the user, "Do you want me to run a quick visual check in the browser?"
-  before any browser-based visual check. Do not run it without an affirmative answer.
 - Update this file when application logic or the workspace layout changes substantially.
 - If a task requires Figma and its MCP is disconnected or failing, stop and tell
   the user rather than continuing without it.

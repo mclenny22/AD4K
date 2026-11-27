@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 from http.server import ThreadingHTTPServer
 
-from backend import server
+from cms import server
 
 
 class BackendIntegrationTests(unittest.TestCase):
@@ -239,7 +239,7 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertIn(b'/admin-assets/admin.js', admin)
         self.assertEqual(self.request('GET', '/admin-assets/admin.js')[0], 200)
         self.assertEqual(self.request('HEAD', '/')[2], b'')
-        for path in ['/data/projects.db', '/data/session.secret', '/archive/V1/server.py', '/backend/server.py', '/admin-assets/../server.py']:
+        for path in ['/data/projects.db', '/data/session.secret', '/archive/V1/server.py', '/cms/server.py', '/admin-assets/../server.py']:
             self.assertEqual(self.request('GET', path)[0], 404, path)
 
     def test_seed_content_and_all_public_image_urls(self):

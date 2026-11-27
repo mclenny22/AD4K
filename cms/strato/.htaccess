@@ -1,0 +1,10 @@
+Options -Indexes
+RewriteEngine On
+RewriteBase /
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP_HOST} ^(?:www\.)?ad4k\.studio$ [NC]
+RewriteRule ^ https://ad4k.studio%{REQUEST_URI} [R=307,L]
+RewriteRule ^private(?:/|$) - [F,L]
+RewriteRule (?:^|/)api(?:/|$) /api.php [L]
+RewriteRule (?:^|/)admin/?$ /admin-assets/admin.html [L]

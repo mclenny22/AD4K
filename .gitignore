@@ -1,8 +1,6 @@
-# Runtime content and secrets
+# Local CMS content and secrets (never commit)
 /data/
 /uploads/
-**/data/
-**/uploads/
 *.db
 *.db-wal
 *.db-shm
@@ -10,15 +8,12 @@ session.secret
 .env
 .env.*
 !.env.example
-# Generated dependencies and outputs
+
+# Generated: rebuild with `python3 scripts/build_upload.py`
+/upload-to-webspace/
+
+# Tooling noise
 node_modules/
-dist/
 __pycache__/
 *.pyc
 .DS_Store
-# Retired prototypes are recoverable from Git history. Preserve local-only
-# legacy storage and metadata without adding them back to the active project.
-/archive/
-
-# Generated Vercel static output
-/public/

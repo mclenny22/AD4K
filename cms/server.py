@@ -20,20 +20,19 @@ from http import cookies
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
-from .cloud import CloudConnection, initialize_cloud, cloud_secret, store_upload, delete_upload
 
 
 ROOT = Path(__file__).resolve().parent
-STATIC = ROOT / "static"
-FRONTEND = ROOT.parent / "frontend"
+ADMIN = ROOT / "admin"
+SEED_IMAGES = ROOT / "seed" / "images"
+WEBSITE = ROOT.parent / "website"
 SEED = ROOT / "seed" / "content.json"
 DATA = Path(os.environ.get("JDDL_DATA_DIR", ROOT.parent / "data")).expanduser().resolve()
 UPLOADS = Path(os.environ.get("JDDL_UPLOADS_DIR", ROOT.parent / "uploads")).expanduser().resolve()
 PROJECTS_DB = DATA / "projects.db"
 IMAGES_DB = DATA / "images.db"
 SESSION_SECRET_FILE = DATA / "session.secret"
-CLOUD = bool(os.environ.get("TURSO_DATABASE_URL"))
-MAX_UPLOAD_BYTES = (4 if os.environ.get("VERCEL") else 20) * 1024 * 1024
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 SESSION_LIFETIME = 8 * 60 * 60
 ALLOWED_MEDIA_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4"}
 
@@ -45,10 +44,6 @@ def slugify(value: str) -> str:
 
 
 def connect(path: Path) -> sqlite3.Connection:
-    if CLOUD:
-        return CloudConnection()
-    if os.environ.get("VERCEL"):
-        raise RuntimeError("Connect the Turso database before deploying the CMS")
     connection = sqlite3.connect(path)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA journal_mode=WAL")
@@ -57,9 +52,6 @@ def connect(path: Path) -> sqlite3.Connection:
 
 
 def initialize() -> None:
-    if CLOUD:
-        initialize_cloud(SEED, ROOT / "schema.sql")
-        return
     DATA.mkdir(parents=True, exist_ok=True)
     UPLOADS.mkdir(parents=True, exist_ok=True)
     new_projects = not PROJECTS_DB.exists()
@@ -159,8 +151,6 @@ def get_admin_password() -> str:
         if not configured:
             raise ValueError("ADMIN_PASSWORD must not be empty")
         return configured
-    if CLOUD or os.environ.get("VERCEL"):
-        raise RuntimeError("Set ADMIN_PASSWORD in Vercel before using the CMS")
     password_file = DATA / "admin.password"
     if not password_file.exists():
         password_file.write_text(secrets.token_urlsafe(24), encoding="utf-8")
@@ -168,9 +158,11 @@ def get_admin_password() -> str:
     return password_file.read_text(encoding="utf-8").strip()
 
 
+def password_matches(supplied: str) -> bool:
+    return hmac.compare_digest(supplied.encode(), get_admin_password().encode())
+
+
 def get_secret() -> bytes:
-    if CLOUD:
-        return cloud_secret()
     return SESSION_SECRET_FILE.read_text(encoding="utf-8").strip().encode()
 
 
@@ -291,23 +283,23 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.json_response(public_payload(admin=True))
             return
         if path == "/admin" or path == "/admin/":
-            return self.serve_file(STATIC / "admin.html")
+            return self.serve_file(ADMIN / "admin.html")
         if path.startswith("/uploads/"):
             target = (UPLOADS / Path(path).name).resolve()
             if target.parent != UPLOADS.resolve() or not target.is_file():
                 return self.send_error(404)
             return self.serve_file(target)
         if path == "/":
-            return self.serve_file(FRONTEND / "index.html")
+            return self.serve_file(WEBSITE / "index.html")
         if path.startswith("/admin-assets/"):
-            base, relative = STATIC, path.removeprefix("/admin-assets/")
+            base, relative = ADMIN, path.removeprefix("/admin-assets/")
         else:
-            base, relative = FRONTEND, path.lstrip("/")
+            base, relative = WEBSITE, path.lstrip("/")
         target = (base / relative).resolve()
         if target.is_relative_to(base.resolve()) and target.is_file():
             return self.serve_file(target)
         # Preserve the existing image URLs in both databases.
-        legacy = (STATIC / Path(path).name).resolve()
+        legacy = (SEED_IMAGES / Path(path).name).resolve()
         if path.count("/") == 1 and legacy.is_file() and legacy.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}:
             return self.serve_file(legacy)
         self.send_error(404)
@@ -364,11 +356,10 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             if path == "/api/login":
                 supplied = str(self.read_json().get("password", ""))
-                configured = get_admin_password()
-                if not hmac.compare_digest(supplied, configured):
+                if not password_matches(supplied):
                     return self.json_response({"error": "Falsches Passwort"}, 401)
                 expires = int(time.time()) + SESSION_LIFETIME
-                secure = "; Secure" if os.environ.get("COOKIE_SECURE") == "1" or os.environ.get("VERCEL") else ""
+                secure = "; Secure" if os.environ.get("COOKIE_SECURE") == "1" else ""
                 cookie = f"jddl_session={sign_session(expires)}; HttpOnly; SameSite=Strict; Path=/; Max-Age={SESSION_LIFETIME}{secure}"
                 return self.json_response({"authenticated": True}, headers={"Set-Cookie": cookie})
             if path == "/api/logout":
@@ -686,8 +677,6 @@ class Handler(SimpleHTTPRequestHandler):
     def write_media_upload(file_id: str, upload: dict) -> tuple[str, str | None]:
         extension = mimetypes.guess_extension(upload["type"]) or Path(upload["filename"]).suffix.lower() or ".img"
         filename = f"{file_id}{'.jpg' if extension == '.jpe' else extension}"
-        if CLOUD:
-            return filename, store_upload(filename, upload["content"], upload["type"])
         (UPLOADS / filename).write_bytes(upload["content"])
         return filename, None
 
@@ -776,10 +765,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not filename:
             return
         try:
-            if CLOUD and remote_url:
-                delete_upload(remote_url)
-            else:
-                (UPLOADS / Path(filename).name).unlink(missing_ok=True)
+            (UPLOADS / Path(filename).name).unlink(missing_ok=True)
         except Exception as error:
             self.log_error("Could not clean up upload %s (%s)", filename, type(error).__name__)
 

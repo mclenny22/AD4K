@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { imagePlacement, projectRows, automaticPlacements, projectComposition } from '../frontend/project-view.js';
+import { imagePlacement, projectRows, automaticPlacements, projectComposition } from '../website/project-view.js';
 
 function mount() {
   const elements = new Map();
@@ -57,7 +57,7 @@ function mount() {
     FormData: class { constructor() { this.fields = new Map(); } append(key, value) { this.fields.set(key, value); } get(key) { return this.fields.get(key); } },
     setTimeout: () => 0, clearTimeout() {},
   });
-  vm.runInContext(fs.readFileSync(new URL('../backend/static/admin.js', import.meta.url), 'utf8').replace(/^import .*;\n/, ''), context);
+  vm.runInContext(fs.readFileSync(new URL('../cms/admin/admin.js', import.meta.url), 'utf8').replace(/^import .*;\n/, ''), context);
   vm.runInContext(`state.data = {
     projects: [{ id: 'alpha', title: 'Alpha Studio' }, { id: 'beta', title: 'Béta & Co' }],
     images: [{ id: 'image', original_name: 'Photo', published: 1, archived: 0, aspect_ratio: 1.5, project_ids: ['alpha'], tag_ids: [] }],
@@ -192,7 +192,7 @@ test('project layout drafts use the public hero, preserve saved placements and r
   assert.equal(run('layoutEditor.dirty'), false);
   assert.match(elements.get('#layout-page').innerHTML, /grid-column:3\/span 5;grid-row:8/);
   assert.match(elements.get('#layout-hidden-images').textContent, /1 nicht veröffentlichte/);
-  const admin = fs.readFileSync(new URL('../backend/static/admin.html', import.meta.url), 'utf8');
+  const admin = fs.readFileSync(new URL('../cms/admin/admin.html', import.meta.url), 'utf8');
   assert.doesNotMatch(admin, /id="layout-mode"/);
 });
 

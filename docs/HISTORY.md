@@ -1,6 +1,7 @@
 # Retired prototypes
 
-The active application is `frontend/` and `backend/`. Retired implementations
+The active application is `website/` and `cms/` (named `frontend/` and
+`backend/` before 27 November 2026). Retired implementations
 were removed from the working tree during the 6 October 2026 cleanup to keep
 the checkout lean. Their tracked sources and assets remain in Git at commit
 `f6f18916b4caf6c29bf4409c8d4b94af7f285b2f`:
@@ -23,7 +24,7 @@ Export a prototype into a separate directory without changing the checkout:
 git archive f6f18916b4caf6c29bf4409c8d4b94af7f285b2f 'archive/V2-demo/' | tar -x -C /path/to/existing/recovery-directory
 ```
 
-The ignored local `archive/` directory may still contain legacy databases,
-untracked source, exports and preserved Page Test Git metadata. Those files
-were retained; they are not part of the current application or deployment.
-Current live storage remains in `data/` and `uploads/` and was not moved.
+The former ignored local `archive/` folder (legacy databases, untracked
+sources and Page Test Git metadata) was moved to the macOS Trash on
+27 November 2026, together with the old Vercel `public/` build output.
+The Vercel deployment code itself remains in Git history before that date.
