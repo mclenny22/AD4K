@@ -67,8 +67,10 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   Wide project info aligns with the rail's standard two-line caption, with
   at least 40px below the measured masthead.
   Project, Client and Info use CMS content. Service badges below these fields
-  show each distinct tag from published project assets at every viewport size. Narrower project views retain
-  the expandable Project Info presentation.
+  show each distinct tag from published project assets at every viewport size. The same
+  Project/Client/Info blocks show at every width: one row from 601px, and on phones
+  Project and Client side by side with Info on its own row. There is no expandable
+  Project Info toggle or derived format any more.
 
 - The active screens follow Figma file `83EmCrcQUbPM4r2UiCcgnx`, section
   `731:61` (AD4K): desktop landing V1 `784:3845`, dark project `743:1124`,
@@ -179,11 +181,8 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   four-up image rows. Mobile uses square heroes, stacked wide images and
   two-column rows. Automatic layouts show every remaining published project image once;
   manual compositions show the images explicitly placed in that project.
-  Project/client, categories and derived format sit above the hero;
-  Project Info + expands the CMS description with a reversible 450ms height
-  easing and text fade. Collapsed text is inert and hidden from assistive
-  technology; reduced motion switches immediately. The project page ends
-  with the project composition.
+  The Project/Client/Info blocks and service badges sit above the hero. The
+  project page ends with the project composition.
 - Project links use `#project/<slug>/<image-id>` and real anchor hrefs.
   Native same-document View Transitions crossfade the background and move
   outgoing and incoming page content with a short vertical slide and fade.

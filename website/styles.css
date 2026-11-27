@@ -96,13 +96,12 @@ p { margin: 0; }
 .project-detail::-webkit-scrollbar { display: none; }
 .project-detail:focus, .studio-detail:focus { outline: none; }
 .project-detail-content { margin: 0 var(--layout-inset); padding-top: calc(var(--index-top, 152px) + 16px); }
-.project-detail-info { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 15px; align-items: baseline; padding-block: 15px; }
-.project-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; min-width: 0; }
-.project-info-toggle { display: flex; justify-content: flex-end; gap: 4px; padding: 0; background: transparent; color: var(--muted); text-transform: uppercase; }
-.project-description-panel { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 450ms cubic-bezier(.22, 1, .36, 1), opacity 300ms ease; }
-.project-description-panel.is-open { grid-template-rows: 1fr; opacity: 1; }
-.project-description-clip { min-height: 0; overflow: hidden; }
-.project-description { max-width: 70ch; padding-block: 30px 15px; white-space: pre-line; }
+.project-detail-info { padding-block: 15px; }
+/* Project, Client and Info sit side by side on wide screens; Info takes its own row on phones. */
+.project-facts { display: flex; align-items: flex-start; gap: clamp(24px, 4.166667vw, 80px); margin: 0; color: #b5b5b5; text-transform: uppercase; overflow-wrap: anywhere; }
+.project-facts > div { min-width: 0; }
+.project-facts dt { color: #e5e5e5; }
+.project-facts dd { margin: 0; white-space: pre-line; }
 .project-hero { display: block; width: 100%; aspect-ratio: 1410 / 575; object-fit: cover; background: #111; }
 .project-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 15px; margin-top: 15px; align-items: start; }
 .project-grid figure { margin: 0; min-width: 0; grid-column: span var(--columns); }
@@ -153,14 +152,12 @@ p { margin: 0; }
   .menu { display: none; grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; margin-top: 30px; }
   .menu.mobile-menu-open { display: flex; }
   .meta-label { display: none; }
-  .project-detail .meta-label { display: inline; }
   .tile-caption .caption-values { gap: 4px 15px; }
   .tile-services { opacity: 1; }
   .index-filters { position: static; grid-column: 1 / -1; grid-row: 3; margin-top: 25px; width: 100%; padding: 0; justify-content: flex-start; }
-  .project-detail-info { grid-template-columns: 1fr; padding-block: 0 40px; }
-  .project-detail-info > .project-meta { margin-bottom: 15px; }
-  .project-categories { flex-direction: column; align-items: flex-start; gap: 15px; }
-  .project-info-toggle { justify-content: space-between; }
+  .project-detail-info { padding-block: 0 15px; }
+  .project-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+  .project-facts > div:last-child { grid-column: 1 / -1; }
   .project-hero { aspect-ratio: 1; }
   .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .project-grid figure { grid-column: span var(--mobile-columns, 1); }
@@ -171,7 +168,7 @@ p { margin: 0; }
   .studio-detail-copy { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tile-services, .project-description-panel { transition: none; }
+  .tile-services { transition: none; }
   .page-out, .page-out-back, .page-in, .page-in-back { animation: none; }
   ::view-transition-group(*) { animation-duration: 0s !important; }
 }
@@ -200,8 +197,7 @@ p { margin: 0; }
 
 .studio-logo .logo-highlight,
 .highlight-about,
-.menu-highlight,
-.project-facts { display: none; }
+.menu-highlight { display: none; }
 
 body {
   --highlight-logo-height: 3lh;
@@ -416,19 +412,6 @@ body {
     }
     & .project-detail-info { display: block; padding: 0 0 11px; }
     & .project-hero { height: var(--project-rail-image-height); aspect-ratio: auto; }
-    & .project-detail-info > :not(.project-facts, .service-badges) { display: none; }
-    & .project-facts {
-      display: flex;
-      align-items: flex-start;
-      gap: clamp(24px, 4.166667vw, 80px);
-      margin: 0;
-      color: #b5b5b5;
-      text-transform: uppercase;
-      overflow-wrap: anywhere;
-    }
-    & .project-facts > div { min-width: 0; }
-    & .project-facts dt { color: #e5e5e5; }
-    & .project-facts dd { margin: 0; white-space: pre-line; }
   }
 
   .portfolio {

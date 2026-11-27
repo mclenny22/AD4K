@@ -120,62 +120,10 @@ export function createProjectView(projects, settings, reducedMotion, onClose) {
       { opacity: 1, transform: 'none' },
     ], { duration: 340, easing: 'ease-out' });
   }
-  function pair(value, label) {
-    const block = document.createElement('span');
-    block.className = 'meta-pair';
-    const text = document.createElement('span');
-    text.className = 'meta-value';
-    text.textContent = value;
-    const name = document.createElement('span');
-    name.className = 'meta-label';
-    name.textContent = label;
-    block.append(text, name);
-    return block;
-  }
   function render(project, image, layoutDefault = false) {
     info.replaceChildren();
-    const identity = document.createElement('div');
-    identity.className = 'project-meta';
-    identity.append(pair(project.title, 'Project'));
-    if (project.client) identity.append(pair(project.client, 'Client'));
+    // Project, Client and Info blocks with service badges look the same at every width.
     const services = [...new Set(project.images.flatMap(item => item.tags || []))];
-    const categories = document.createElement('div');
-    categories.className = 'project-meta project-categories';
-    const formats = new Set(project.images.map(item => Number(item.aspect_ratio) > 1.1 ? 'Landscape' : Number(item.aspect_ratio) < .9 ? 'Portrait' : 'Square'));
-    categories.append(pair(formats.size > 1 ? 'Various' : [...formats][0], 'Format'));
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'project-info-toggle';
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-controls', 'project-description');
-    const label = document.createElement('span');
-    label.textContent = 'Project Info';
-    const indicator = document.createElement('span');
-    indicator.textContent = '+';
-    indicator.setAttribute('aria-hidden', 'true');
-    toggle.append(label, indicator);
-    const description = document.createElement('div');
-    description.id = 'project-description';
-    description.className = 'project-description-panel';
-    description.inert = true;
-    description.setAttribute('aria-hidden', 'true');
-    const clip = document.createElement('div');
-    clip.className = 'project-description-clip';
-    const text = document.createElement('p');
-    text.className = 'project-description';
-    text.textContent = project.description || '';
-    clip.append(text);
-    description.append(clip);
-    let expanded = false;
-    toggle.hidden = !project.description;
-    toggle.addEventListener('click', () => {
-      expanded = !expanded;
-      description.classList.toggle('is-open', expanded);
-      description.inert = !expanded;
-      description.setAttribute('aria-hidden', String(!expanded));
-      toggle.setAttribute('aria-expanded', String(expanded));
-      indicator.textContent = expanded ? '−' : '+';
-    });
     const facts = document.createElement('dl');
     facts.className = 'project-facts';
     for (const [label, value] of [['Project', project.title], ['Client', project.client], ['Info', project.description]]) {
@@ -187,7 +135,7 @@ export function createProjectView(projects, settings, reducedMotion, onClose) {
       block.append(term, detail);
       facts.append(block);
     }
-    info.append(identity, categories, toggle, description, facts);
+    info.append(facts);
     if (services.length) {
       const badges = document.createElement('div');
       badges.className = 'service-badges';

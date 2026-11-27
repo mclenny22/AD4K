@@ -758,31 +758,19 @@ test('a new menu destination safely skips an active project transition', async (
   assert.equal(document.documentElement.classes.has('project-transition-in'), false);
 });
 
-test('reduced motion avoids the native transition API and Project Info reflects CMS copy', async () => {
+test('reduced motion avoids the native transition API and project info shows the same CMS facts at every width', async () => {
   const { elements, transitions } = await mount(seed, true, 310, 1000, '', true);
   elements['.track'].children[12].listeners.click();
   assert.equal(transitions.length, 0);
-  const [identity, categories, toggle, description, facts] = elements['.project-detail-info'].children;
+  const [facts, badges] = elements['.project-detail-info'].children;
   const project = normalizePortfolio(seed)[0];
-  assert.ok(identity.children.length > 0 && categories.children.length > 0);
+  assert.equal(elements['.project-detail-info'].children.length, 2);
   assert.deepEqual(facts.children.map(block => block.children.map(field => field.textContent)), [
     ['Project', project.title],
     ['Client', project.client || ''],
     ['Info', project.description || ''],
   ]);
-  const badges = elements['.project-detail-info'].children[5];
   assert.deepEqual(badges.children.map(badge => badge.textContent), [...new Set(project.images.flatMap(image => image.tags))]);
-  assert.equal(description.children[0].children[0].textContent, project.description);
-  assert.equal(description.inert, true);
-  assert.equal(description.attrs['aria-hidden'], 'true');
-  toggle.listeners.click();
-  assert.equal(description.inert, false);
-  assert.equal(description.attrs['aria-hidden'], 'false');
-  assert.equal(description.classes.has('is-open'), true);
-  assert.equal(toggle.attrs['aria-expanded'], 'true');
-  toggle.listeners.click();
-  assert.equal(description.inert, true);
-  assert.equal(description.classes.has('is-open'), false);
 });
 
 test('Index filters use CMS tags and each tile opens its assigned project as set up', async () => {
