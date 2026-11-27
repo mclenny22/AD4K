@@ -189,11 +189,12 @@ async function start() {
   let showingAbout = false;
   const studioView = document.querySelector('#studio-detail');
   const studioCopy = document.querySelector('.studio-detail-copy');
-  for (const [label, value] of [[settings.eyebrow || 'About', settings.about], ['Selected clients', settings.clients]]) {
+  for (const [label, value, about] of [[settings.eyebrow || 'About', settings.about, true], ['Selected clients', settings.clients]]) {
     if (!value) continue;
     const heading = document.createElement('h2');
     heading.textContent = label;
     const text = document.createElement('p');
+    if (about) text.className = "studio-about-text";
     text.textContent = value;
     studioCopy.append(heading, text);
   }
@@ -433,38 +434,31 @@ async function start() {
 
   async function startPreview(tile, project, event) {
     if (event.pointerType === 'touch' || !canPreview()) return;
-    stopPreview();
-    const stills = project.images.filter(image => !isVideo(image));
-    if (!stills.length || (stills.length === 1 && stills[0] === project.thumbnail)) return;
-    const session = { tile };
-    preview = session;
-    const frames = await Promise.all(stills.map(image => {
-      if (!previewFrames.has(image.url)) {
-        const frame = new Image();
-        frame.className = 'tile-preview';
-        frame.alt = '';
-        frame.draggable = false;
-        frame.src = image.url;
-        previewFrames.set(image.url, frame.decode().then(() => frame, () => null));
-      }
-      return previewFrames.get(image.url);
-    }));
-    if (preview !== session) return;
-    session.frames = frames.filter(Boolean);
-    session.first = Math.max(0, session.frames.indexOf(frames[stills.indexOf(project.thumbnail)]));
-    session.started = performance.now();
-  }
-
-  function animatePreview(now) {
-    if (!preview) return;
-    if (!canPreview()) { stopPreview(); return; }
-    if (!preview.frames?.length) return;
-    const elapsedFrames = Math.floor((now - preview.started) * 12 / 1000);
-    const frame = preview.frames[(preview.first + elapsedFrames) % preview.frames.length];
-    if (frame === preview.visible) return;
-    preview.visible?.remove();
-    preview.tile.append(frame);
-    preview.visible = frame;
+    if (preview?.tile !== tile) {
+      stopPreview();
+      preview = { tile, images: project.images.filter(image => !isVideo(image)) };
+    }
+    const { images } = preview;
+    if (!images.length) return;
+    const bounds = tile.getBoundingClientRect();
+    const index = Math.max(0, Math.min(images.length - 1, Math.floor((event.clientX - bounds.left) / bounds.width * images.length)));
+    const url = images[index].url;
+    if (preview.url === url) return;
+    const session = preview;
+    session.url = url;
+    if (!previewFrames.has(url)) {
+      const frame = new Image();
+      frame.className = 'tile-preview';
+      frame.alt = '';
+      frame.draggable = false;
+      frame.src = url;
+      previewFrames.set(url, frame.decode().then(() => frame, () => null));
+    }
+    const frame = await previewFrames.get(url);
+    if (preview !== session || session.url !== url) return;
+    session.visible?.remove();
+    if (frame) tile.append(frame);
+    session.visible = frame;
   }
 
   function appendProjectSet() {
@@ -484,6 +478,7 @@ async function start() {
         openProject(project, project.hero, tile, true);
       };
       tile.addEventListener('pointerenter', event => startPreview(tile, project, event));
+      tile.addEventListener('pointermove', event => startPreview(tile, project, event));
       tile.addEventListener('pointerleave', () => { if (preview?.tile === tile) stopPreview(); });
       tile.addEventListener('click', open);
       tile.addEventListener('keydown', event => { if (event.key === ' ') { event.preventDefault(); open(event); } });
@@ -664,7 +659,7 @@ async function start() {
     } else {
       driftPosition = null;
     }
-    animatePreview(now);
+    if (preview && !canPreview()) stopPreview();
     animateMenu(now);
     requestAnimationFrame(animate);
   }

@@ -578,3 +578,7 @@ html.has-open-drawer { overflow: hidden; }
 .layout-asset-option small { color: var(--muted); }
 .layout-text-dialog textarea { min-height: 180px; }
 @media (max-width: 600px) { .layout-context-toolbar button { flex-basis: 36px; width: 36px; height: 36px; } }
+
+.layout-grid .fill-row { align-self: stretch; }
+.layout-grid .fill-row .layout-move, .layout-grid .fill-row .layout-move :is(img, video) { height: 100%; object-fit: cover; }
+.layout-context-toolbar button[aria-pressed="true"] { background: #222; color: white; }

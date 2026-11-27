@@ -19,7 +19,7 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
 
 ## Frontend
 
-- Public page content is centered within a 1440px maximum width. The Index
+- Public page content is centered within a 1728px maximum viewport width, including desktop gutters. The Index
   visual and horizontal project rail extend across the viewport.
 
 - On the alternate-page branch, the wide desktop landing (1101px and up)
@@ -46,8 +46,8 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   text blocks above the hero, following Figma node `906:2297`.
   Wide project info aligns with the rail's standard two-line caption, with
   at least 40px below the measured masthead.
-  Client and Info use the CMS client and description, and Services lists
-  distinct tags from published project assets. Narrower project views retain
+  Project, Client and Info use CMS content. Service badges below these fields
+  show each distinct tag from published project assets at every viewport size. Narrower project views retain
   the expandable Project Info presentation.
 
 - The active screens follow Figma file `83EmCrcQUbPM4r2UiCcgnx`, section
@@ -92,8 +92,8 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   `project_thumbnails` setting without a schema migration. The image list keeps
   its original order. Selected and the Project menu open the chosen thumbnail as
   hero unless a separate hero is saved in the project composition; Index
-  tiles do the same. Direct image links still open the selected image. Hover previews cycle through
-  published still images at 12 fps and restore the chosen thumbnail on pointer
+  tiles do the same. Direct image links still open the selected image. Horizontal pointer position selects published still images in CMS order
+  across equal-width thumbnail slices. Previews hold while stationary and restore the chosen thumbnail on pointer
   exit. Touch and reduced motion skip the preview. All project images remain
   available in Index and the project detail.
 - The rail drifts at 40px/s, easing to 5px/s on hover/focus. Manual wheel
@@ -113,17 +113,13 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   a deferred re-measure after returning from a hidden gallery.
 - Navigation has four destinations: Selected, Index, Project and About.
   Resting buttons are plain rectangles. On hover/focus, during the typed
-  reveal, or when active, each takes its own shape: Highlight a 5px linear
-  bevel, Index a pill, Project 12px side points (with 20px side padding) and
+  reveal, or when active, each takes its own shape: Highlight a plain rectangle, Index a pill, Project 12px side points (with 20px side padding) and
   About 5px rounded corners. The fill lives on `::before` so clips never cut
   focus rings; shapes ease over 220ms, instantly with reduced motion.
   Hover types the destination name out letter by letter (40ms per letter)
   while the button eases open ahead of the text. Scrambles
-  spread from the pointer or touch point across menu labels. Visible portfolio
-  text scrambles as a local ripple: only letters within about seven font sizes
-  of the pointer change, the front travels outward over 260ms, and nearer
-  letters scramble longer and more densely. Moving half a radius or onto new
-  text drops another ripple (up to six overlap). The current destination repeats on hover until pointer exit.
+  spread from the pointer or touch point across menu labels. The masthead and About view studio descriptions each scramble
+  as one block, with a radial wave spreading from the pointer entry point. The current destination repeats on hover until pointer exit.
   Reduced motion skips both the width animation and the scramble.
   Fine pointers use a 10px dot. After two seconds without movement, the
   cursor plays the supplied `ad4k-cursor1.json` until the pointer moves.
@@ -182,7 +178,8 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   toolbar at the selection's bottom right. + adds an asset, the exchange icon
   replaces it, T adds plain white text only when an empty column is selected,
   and the trash icon removes the element from the layout without deleting the
-  asset or changing project assignments. Newly placed or swapped body assets
+  asset or changing project assignments. The expanding-arrows toolbar button toggles a cover crop to fill the row
+  height for a selected body asset (placement flag `fill_row`). Newly placed or swapped body assets
   use their own aspect ratio on desktop and mobile. Empty columns are native focusable
   buttons; Left/Right selects adjacent free columns. Image/text movement still
   uses arrow keys, Shift+Left/Right resizing, and pointer/touch dragging with

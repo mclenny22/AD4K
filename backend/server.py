@@ -594,9 +594,11 @@ class Handler(SimpleHTTPRequestHandler):
         if not isinstance(rows, int) or isinstance(rows, bool) or not 0 <= rows <= 1000:
             raise ValueError("Ungültige Zeilenanzahl")
         occupied = []
-        for item in [*placements.values(), *texts.values()]:
-            if not isinstance(item, dict) or set(item) - {"column", "span", "row", "ratio", "text"}:
+        for key, item in [*placements.items(), *texts.items()]:
+            if not isinstance(item, dict) or set(item) - {"column", "span", "row", "ratio", "text", "fill_row"}:
                 raise ValueError("Ungültiges Layout-Element")
+            if "fill_row" in item and (key not in placements or not isinstance(item["fill_row"], bool)):
+                raise ValueError("Ungültige Zeilenfüllung")
             for key, maximum in (("column", 12), ("span", 12), ("row", rows)):
                 if not isinstance(item.get(key), int) or isinstance(item[key], bool) or not 1 <= item[key] <= maximum:
                     raise ValueError("Spalte und Breite: 1–12; Zeile: innerhalb des Layouts")

@@ -1212,7 +1212,7 @@ function renderLayoutEditor(focusId) {
       const p = editor.placements[image.id];
       const column = p.column;
       const span = p.span;
-      return `<div class="layout-tile" data-layout-image="${escapeHtml(image.id)}" style="grid-column:${column}/span ${span};grid-row:${p.row};${p.ratio ? `--layout-ratio:${p.ratio}` : ''}"><button type="button" class="layout-move" aria-describedby="layout-help" aria-label="${escapeHtml(image.original_name)} verschieben">${imageMarkup(image)}<span class="layout-tile-label">${escapeHtml(image.original_name)}</span></button><button type="button" class="layout-resize" aria-label="Breite von ${escapeHtml(image.original_name)} ändern" aria-describedby="layout-help">↔</button>${layoutToolbar(image.id)}</div>`;
+      return `<div class="layout-tile${p.fill_row ? ' fill-row' : ''}" data-layout-image="${escapeHtml(image.id)}" style="grid-column:${column}/span ${span};grid-row:${p.row};${p.ratio ? `--layout-ratio:${p.ratio}` : ''}"><button type="button" class="layout-move" aria-describedby="layout-help" aria-label="${escapeHtml(image.original_name)} verschieben">${imageMarkup(image)}<span class="layout-tile-label">${escapeHtml(image.original_name)}</span></button><button type="button" class="layout-resize" aria-label="Breite von ${escapeHtml(image.original_name)} ändern" aria-describedby="layout-help">↔</button>${layoutToolbar(image.id)}</div>`;
     }).join('')}${Object.entries(editor.texts).map(([id, p]) => `<div class="layout-tile layout-text-tile" data-layout-image="${escapeHtml(id)}" style="grid-column:${p.column}/span ${p.span};grid-row:${p.row}"><button type="button" class="layout-move" aria-label="Text bearbeiten oder verschieben" aria-describedby="layout-help"><span class="layout-white-text">${escapeHtml(p.text)}</span></button><button type="button" class="layout-resize" aria-label="Textbreite ändern">↔</button>${layoutToolbar(id)}</div>`).join('')}<div class="layout-target" hidden aria-hidden="true"></div></div>`;
   } else {
     body = `<div class="layout-auto">${projectRows(editor.images).map(({ image, span, ratio }) => `<div class="layout-tile layout-auto-tile" data-layout-image="${escapeHtml(image.id)}" style="grid-column:span ${span};--preview-ratio:${ratio}"><button type="button" class="layout-move" aria-label="${escapeHtml(image.original_name)} auswählen">${imageMarkup(image)}</button>${layoutToolbar(image.id)}</div>`).join('')}</div>`;
@@ -1637,10 +1637,12 @@ el.imageBody.addEventListener('keydown', event => {
 function layoutToolbar(id) {
   const hero = id === 'hero';
   const empty = id === 'empty' || (hero && !layoutEditor.hero);
+  const fillButton = !hero && !empty && !layoutEditor.texts[id]
+    ? `<button type="button" data-layout-action="fill" aria-pressed="${Boolean(layoutEditor.placements[id]?.fill_row)}" title="Zeilenhöhe ausfüllen" aria-label="Zeilenhöhe ausfüllen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v7m-4-3 4-4 4 4M12 21v-7m-4 3 4 4 4-4"/></svg></button>` : '';
   const swapIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg>';
   const trashIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>';
   const button = (action, label, icon) => `<button type="button" data-layout-action="${action}" title="${label}" aria-label="${label}">${icon}</button>`;
-  return `<div class="layout-context-toolbar" role="group" aria-label="Auswahl bearbeiten" data-toolbar-for="${escapeHtml(id)}" hidden>${button('asset', empty ? 'Asset hinzufügen' : 'Asset austauschen', empty ? '+' : swapIcon)}${id === 'empty' ? button('text', 'Text hinzufügen', 'T') : ''}${!empty ? button('remove', 'Aus Layout entfernen', trashIcon) : ''}</div>`;
+  return `<div class="layout-context-toolbar" role="group" aria-label="Auswahl bearbeiten" data-toolbar-for="${escapeHtml(id)}" hidden>${button('asset', empty ? 'Asset hinzufügen' : 'Asset austauschen', empty ? '+' : swapIcon)}${id === 'empty' ? button('text', 'Text hinzufügen', 'T') : ''}${fillButton}${!empty ? button('remove', 'Aus Layout entfernen', trashIcon) : ''}</div>`;
 }
 function emptyLayoutCells(row) {
   const placements = Object.values(allLayoutPlacements()).filter(p => p.row === row);
@@ -1687,6 +1689,14 @@ function ensureManualLayout() {
   layoutEditor.rows = Math.max(0, ...Object.values(layoutEditor.placements).map(p => p.row));
 }
 function handleLayoutAction(action, trigger) {
+  if (action === 'fill') {
+    ensureManualLayout();
+    const placement = layoutEditor.placements[layoutEditor.selected];
+    placement.fill_row = !placement.fill_row;
+    layoutEditor.dirty = true;
+    renderLayoutEditor();
+    $('#layout-page .is-selected [data-layout-action="fill"]')?.focus({ preventScroll: true });
+  }
   if (action === 'asset') openLayoutAssetPicker(trigger);
   if (action === 'text') openLayoutTextEditor(trigger);
   if (action === 'remove') removeLayoutSelection();

@@ -11,7 +11,7 @@
   --muted: #b5b5b5;
   --surface: #e6e6e6;
   --inset: 15px;
-  --layout-max-width: 1440px;
+  --layout-max-width: 1728px;
   --layout-inset: max(var(--inset), calc((100vw - var(--layout-max-width)) / 2));
   --layout-column: calc((min(100vw - 30px, var(--layout-max-width)) - 30px) / 3);
   --gap: 12.5px;
@@ -264,7 +264,6 @@ body {
 .menu { height: auto; gap: 4px; line-height: 1; }
 .menu button[data-project] {
   --menu-fill: #dfdfdf;
-  --bevel: 0px;
   --point: 0px;
   width: auto;
   min-width: 0;
@@ -287,16 +286,12 @@ body {
   pointer-events: none;
   transition: clip-path .22s cubic-bezier(.2,.7,.25,1), border-radius .22s cubic-bezier(.2,.7,.25,1);
 }
-.menu button[data-project="0"]::before {
-  clip-path: polygon(var(--bevel) 0, calc(100% - var(--bevel)) 0, 100% var(--bevel), 100% calc(100% - var(--bevel)), calc(100% - var(--bevel)) 100%, var(--bevel) 100%, 0 calc(100% - var(--bevel)), 0 var(--bevel));
-}
 .menu button[data-project="2"]::before {
   clip-path: polygon(var(--point) 0, calc(100% - var(--point)) 0, 100% 50%, calc(100% - var(--point)) 100%, var(--point) 100%, 0 50%);
 }
 .menu button[data-project]:not(.selected):is(:hover, :focus-visible, .menu-revealed) { --menu-fill: #d3d3d3; }
 .menu button.selected { --menu-fill: #000; color: #fff; }
 .menu button[data-project]:is(:hover, :focus-visible, .menu-revealed, .selected) {
-  &[data-project="0"] { --bevel: 5px; }
   &[data-project="1"]::before { border-radius: 20px; }
   &[data-project="2"] { --point: 12px; padding-inline: 20px; }
   &[data-project="3"]::before { border-radius: 5px; }
@@ -397,7 +392,7 @@ body {
 
   body {
     --highlight-inset: 42px;
-    --highlight-layout-inset: max(var(--highlight-inset), var(--layout-inset));
+    --highlight-layout-inset: calc(var(--highlight-inset) + max(0px, (100% - var(--layout-max-width)) / 2));
 
     /* The opening artwork starts 50.921 units down on the Lottie canvas. */
     & .masthead {
@@ -439,7 +434,7 @@ body {
     }
     & .project-detail-info { display: block; padding: 0 0 11px; }
     & .project-hero { height: var(--project-rail-image-height); aspect-ratio: auto; }
-    & .project-detail-info > :not(.project-facts) { display: none; }
+    & .project-detail-info > :not(.project-facts, .service-badges) { display: none; }
     & .project-facts {
       display: flex;
       align-items: flex-start;
@@ -469,3 +464,8 @@ body {
   .portfolio .tile .tile-services { position: static; min-height: 1lh; letter-spacing: normal; opacity: 1; }
   .portfolio .tile:is(:hover, :focus-visible) .tile-caption::after { content: none; }
 }
+
+.service-badges { display: flex; flex-wrap: wrap; gap: 5px; grid-column: 1 / -1; margin-top: 10px; }
+.service-badges span { border: 1px solid #777; border-radius: 100px; padding: 4px 9px; }
+.project-grid .fill-row { align-self: stretch; }
+.project-grid .fill-row :is(img, video) { height: 100%; object-fit: cover; }

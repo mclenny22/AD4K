@@ -138,10 +138,9 @@ export function createProjectView(projects, settings, reducedMotion, onClose) {
     identity.className = 'project-meta';
     identity.append(pair(project.title, 'Project'));
     if (project.client) identity.append(pair(project.client, 'Client'));
-    const services = [...new Set(project.images.flatMap(item => item.tags || []))].join(', ');
+    const services = [...new Set(project.images.flatMap(item => item.tags || []))];
     const categories = document.createElement('div');
     categories.className = 'project-meta project-categories';
-    if (services) categories.append(pair(services, 'Categories'));
     const formats = new Set(project.images.map(item => Number(item.aspect_ratio) > 1.1 ? 'Landscape' : Number(item.aspect_ratio) < .9 ? 'Portrait' : 'Square'));
     categories.append(pair(formats.size > 1 ? 'Various' : [...formats][0], 'Format'));
     const toggle = document.createElement('button');
@@ -179,7 +178,7 @@ export function createProjectView(projects, settings, reducedMotion, onClose) {
     });
     const facts = document.createElement('dl');
     facts.className = 'project-facts';
-    for (const [label, value] of [['Client', project.client], ['Services', services], ['Info', project.description]]) {
+    for (const [label, value] of [['Project', project.title], ['Client', project.client], ['Info', project.description]]) {
       const block = document.createElement('div');
       const term = document.createElement('dt');
       const detail = document.createElement('dd');
@@ -189,6 +188,18 @@ export function createProjectView(projects, settings, reducedMotion, onClose) {
       facts.append(block);
     }
     info.append(identity, categories, toggle, description, facts);
+    if (services.length) {
+      const badges = document.createElement('div');
+      badges.className = 'service-badges';
+      badges.setAttribute('role', 'group');
+      badges.setAttribute('aria-label', 'Services');
+      for (const tag of services) {
+        const badge = document.createElement('span');
+        badge.textContent = tag;
+        badges.append(badge);
+      }
+      info.append(badges);
+    }
     const nextHero = createMedia(image, project.title, true);
     nextHero.className = 'project-hero';
     nextHero.dataset.mediaId = image.id;
@@ -268,6 +279,7 @@ export function createProjectView(projects, settings, reducedMotion, onClose) {
         block.style.gridColumn = `${p.column} / span ${p.span}`;
         block.style.gridRow = String(p.row);
         if (entry.image) {
+          if (p.fill_row) block.className = 'fill-row';
           const ratio = String(p.ratio || Number(entry.image.aspect_ratio) || 1);
           block.style.setProperty('--layout-ratio', ratio);
           block.style.setProperty('--mobile-columns', p.span >= 8 ? '2' : '1');

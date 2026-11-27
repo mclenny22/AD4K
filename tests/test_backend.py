@@ -85,7 +85,7 @@ class BackendIntegrationTests(unittest.TestCase):
         image = next(image for image in data['images'] if first['id'] in image['project_ids'])
         self.assertEqual(self.request('POST', '/api/images/batch', {'ids': [image['id']], 'changes': {'add_project_ids': [second['id']]}})[0], 200)
         composition = {'columns': 12, 'manual': True, 'hero_id': '', 'rows': 3,
-                       'placements': {image['id']: {'column': 9, 'span': 4, 'row': 1, 'ratio': 1.5}},
+                       'placements': {image['id']: {'column': 9, 'span': 4, 'row': 1, 'ratio': 1.5, 'fill_row': True}},
                        'texts': {'text-note': {'column': 1, 'span': 6, 'row': 2, 'text': '<hello> & weißer Text'}}}
         for project, column in ((first, 9), (second, 1)):
             draft = json.loads(json.dumps(composition))
@@ -93,6 +93,7 @@ class BackendIntegrationTests(unittest.TestCase):
             self.assertEqual(self.request('POST', '/api/projects', {**project, 'composition': draft})[0], 200)
         saved = json.loads(self.request('GET', '/api/public')[2])
         layouts = json.loads(saved['settings']['project_compositions'])
+        self.assertTrue(layouts[first['id']]['placements'][image['id']]['fill_row'])
         self.assertEqual(layouts[first['id']]['placements'][image['id']]['column'], 9)
         self.assertEqual(layouts[second['id']]['placements'][image['id']]['column'], 1)
         for mutation in ('bounds', 'overlap', 'assignment', 'text', 'row'):

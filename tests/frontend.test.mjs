@@ -4,32 +4,15 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { normalizePortfolio, loadPortfolio } from '../frontend/projects.js';
 import { imagePlacement, projectRows, automaticPlacements, projectComposition } from '../frontend/project-view.js';
-import { rippleGlyph, rippleStrength, rippleTravel } from '../frontend/text-scramble.js';
+import { scrambleGlyph } from '../frontend/text-scramble.js';
 
 const seed = JSON.parse(fs.readFileSync(new URL('../backend/seed/content.json', import.meta.url)));
 
-test('text scramble ripples outward and fades with distance from the cursor', () => {
-  const always = () => 0;
-  assert.equal(rippleStrength(0, 100), 1);
-  assert.ok(rippleStrength(30, 100) > rippleStrength(70, 100));
-  assert.equal(rippleStrength(100, 100), 0);
-  // Letters outside the radius never scramble.
-  for (let elapsed = 0; elapsed < 1000; elapsed += 10) assert.equal(rippleGlyph('A', 120, 100, elapsed, always), 'A');
-  // The nearest letters scramble immediately; farther ones wait for the front.
-  assert.notEqual(rippleGlyph('A', 0, 100, 0, always), 'A');
-  assert.equal(rippleGlyph('A', 50, 100, rippleTravel * .5 - 1, always), 'A');
-  assert.notEqual(rippleGlyph('A', 50, 100, rippleTravel * .5 + 1, always), 'A');
-  // Close letters stay scrambled longer than distant ones.
-  const window = distance => {
-    let count = 0;
-    for (let elapsed = 0; elapsed < 1000; elapsed++) if (rippleGlyph('A', distance, 100, elapsed, always) !== 'A') count++;
-    return count;
-  };
-  assert.ok(window(10) > window(80));
-  // Weak letters only flicker some of the time; strong ones always.
-  assert.equal(rippleGlyph('A', 80, 100, rippleTravel * .8 + 1, () => .5), 'A');
-  assert.notEqual(rippleGlyph('A', 5, 100, rippleTravel * .05 + 1, () => .5), 'A');
-  assert.equal(rippleGlyph(' ', 0, 100, 0, always), ' ');
+test('block scramble reaches the farthest letter and restores the original glyph', () => {
+  assert.equal(scrambleGlyph('A', 100, 100, 0), 'A');
+  assert.notEqual(scrambleGlyph('A', 100, 100, 190), 'A');
+  assert.equal(scrambleGlyph('A', 100, 100, 360), 'A');
+  assert.equal(scrambleGlyph(' ', 0, 100, 10), ' ');
 });
 
 test('CMS projects use actual public assignments, image counts and content', () => {
@@ -204,20 +187,17 @@ test('each project keeps exactly one CMS thumbnail while the rail moves', async 
   assert.ok(tiles.every(tile => tile.children[0].classes.has('visible')));
 });
 
-test('rail hover cycles the project stills at 12 fps and restores the thumbnail on leave', async () => {
+test('horizontal thumbnail slices select stills in CMS order and hold while stationary', async () => {
   const { elements, tick } = await mount();
   const tile = elements['.track'].children[12];
   const thumbnail = tile.children[0];
-  const project = normalizePortfolio(seed)[0];
-  const stills = project.images.filter(image => image.mime_type !== 'video/mp4');
-  const start = stills.indexOf(project.thumbnail);
-  await tile.listeners.pointerenter({ pointerType: 'mouse' });
-  tick(83);
-  assert.equal(tile.children.at(-1).src, thumbnail.src);
-  tick(1);
-  assert.equal(tile.children.at(-1).src, stills[(start + 1) % stills.length].url);
-  tick(1000 / 12);
-  assert.equal(tile.children.at(-1).src, stills[(start + 2) % stills.length].url);
+  const stills = normalizePortfolio(seed)[0].images.filter(image => image.mime_type !== 'video/mp4');
+  const { left, width } = tile.getBoundingClientRect();
+  for (let i = stills.length - 1; i >= 0; i--) {
+    await tile.listeners.pointermove({ pointerType: 'mouse', clientX: left + (i + .5) * width / stills.length });
+    tick(1000);
+    assert.equal(tile.children.at(-1).src, stills[i].url);
+  }
   assert.equal(tile.children[0], thumbnail);
   tile.listeners.pointerleave();
   assert.equal(tile.children.length, 2);
@@ -786,10 +766,12 @@ test('reduced motion avoids the native transition API and Project Info reflects 
   const project = normalizePortfolio(seed)[0];
   assert.ok(identity.children.length > 0 && categories.children.length > 0);
   assert.deepEqual(facts.children.map(block => block.children.map(field => field.textContent)), [
+    ['Project', project.title],
     ['Client', project.client || ''],
-    ['Services', [...new Set(project.images.flatMap(image => image.tags))].join(', ')],
     ['Info', project.description || ''],
   ]);
+  const badges = elements['.project-detail-info'].children[5];
+  assert.deepEqual(badges.children.map(badge => badge.textContent), [...new Set(project.images.flatMap(image => image.tags))]);
   assert.equal(description.children[0].children[0].textContent, project.description);
   assert.equal(description.inert, true);
   assert.equal(description.attrs['aria-hidden'], 'true');
