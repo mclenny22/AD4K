@@ -267,7 +267,14 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   Category counts include only still images in the chosen project. Exports open
   a print-optimized A4 landscape document with a cover
   and project pages containing up to five ratio-preserving images each.
-- Admin controls use a dependency-free shadcn-style neutral design. Project
+- Admin controls restyle the existing markup with Astryx Neutral design tokens
+  (astryx.atmeta.com; `--color-*`, `--spacing-*`, `--radius-*`, `--size-element-*`,
+  `--duration-*`/`--ease-*` on `.admin-page` in `cms/admin/styles.css`). No Astryx
+  package or React is used. Figtree is named first in the font stack but is not loaded;
+  the system sans-serif renders until font files are self-hosted. Navigation is a
+  side nav beside a raised content surface; below 901px it becomes a sticky top bar,
+  and the project editor's sticky header only offsets itself in that layout.
+  `docs/prototypes/admin-astryx.html` is the standalone dummy-data prototype. Project
   creation/editing replaces the main content with a full-page editor, keeping
   Projekte active in the navigation. Its sticky heading shows the project name,
   a back arrow and Save/Cancel actions. Back/Cancel return to the list with focus
@@ -287,13 +294,17 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   menus support arrow keys, Home/End, Escape and return focus to their trigger.
   The shared menu sits outside table overflow and closes on outside click/scroll.
   Images have one “Veröffentlicht” checkbox: unchecked saves unpublished/archived,
-  checked saves published/unarchived. New uploads default to archived in the UI
-  and API. Existing content is unchanged until saved. Project assignment uses a
+  checked saves published/unarchived. New uploads default to published in the UI
+  and API (an explicit `published=false` still uploads archived). Existing content
+  is unchanged until saved. Project assignment uses a
   searchable multiselect combobox with keyboard
   navigation and “Kein Projekt” to clear all assignments. The library has row
-  selection checkboxes and select-all for the filtered results. Clicking a status,
-  project or tag cell opens an inline editor; if that row is selected, changes
-  apply to the full selection. Mixed tags/projects remain unchanged until toggled.
+  selection checkboxes and select-all for the filtered results. The status column
+  is display-only (change visibility in the asset drawer). Tag and project cells
+  share one searchable dropdown (`#relation-dropdown`, fixed outside the table,
+  configured per field in `RELATIONS`) whose checkboxes save immediately through
+  `/api/images/batch`. On a selected row changes apply to the full selection;
+  mixed tags/projects show indeterminate and stay unchanged until toggled. The name column takes 30% of the library table.
   “Auswahl löschen” confirms the full selection in a modal, including assets
   outside the current filter. `/api/images/batch-delete` deletes the selected
   assets and their assignments in one transaction, then removes stored uploads.
@@ -304,9 +315,14 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   remaining files and retries only unfinished uploads after a failure. Per-file
   upload limits remain unchanged. Portfolio export uses the selected project
   when grouping a shared image; all-project export includes each image once.
+  Dropping files anywhere on Alle Assets shows a drop overlay and opens the upload
+  drawer with all dropped files queued (not while the drawer is already open).
   Projects reorder through pointer dragging (mouse/touch) or Up/Down on row grips.
   `/api/projects/reorder` validates the complete ID list and saves positions in one
-  transaction; new projects append. The public rail starts at the first published
+  transaction; new projects append. New projects start unpublished (editor checkbox
+  and API); a `/api/projects` update without `published` keeps the current value.
+  The project table's status cell opens a two-option menu (`#status-menu`,
+  Veröffentlicht / Nicht veröffentlicht) that saves only the visibility. The public rail starts at the first published
   project with published, unarchived images and shows its chosen or automatic thumbnail.
 - Project deletion retains images and clears links; tag deletion clears tag
   associations; image deletion removes its upload where present. Public data

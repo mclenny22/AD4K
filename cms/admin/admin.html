@@ -23,14 +23,14 @@
       <header class="admin-topbar">
         <a class="admin-brand" href="/" target="_blank" rel="noreferrer">AD4K / Archiv</a>
         <nav class="admin-tabs" aria-label="Verwaltungsbereiche">
-          <button class="admin-tab is-active" type="button" data-view="library" aria-selected="true">Alle Assets</button>
-          <button class="admin-tab" type="button" data-view="projects" aria-selected="false">Projekte</button>
-          <button class="admin-tab" type="button" data-view="portfolio-export" aria-selected="false">Portfolio-Export</button>
-          <button class="admin-tab" type="button" data-view="studio" aria-selected="false">Studio-Informationen</button>
+          <button class="admin-tab is-active" type="button" data-view="library" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="m21 15-5-5L5 21" /></svg><span>Alle Assets</span></button>
+          <button class="admin-tab" type="button" data-view="projects" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg><span>Projekte</span></button>
+          <button class="admin-tab" type="button" data-view="portfolio-export" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg><span>Portfolio-Export</span></button>
+          <button class="admin-tab" type="button" data-view="studio" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l2-5h14l2 5M3 9h18v11H3zM9 20v-6h6v6" /></svg><span>Studio-Informationen</span></button>
         </nav>
         <div class="admin-account">
-          <a href="/" target="_blank" rel="noreferrer">Website öffnen ↗</a>
-          <button class="text-button" id="logout" type="button">Abmelden</button>
+          <a href="/" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg><span>Website öffnen</span></a>
+          <button class="text-button" id="logout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3" /></svg><span>Abmelden</span></button>
         </div>
       </header>
 
@@ -65,7 +65,7 @@
           </div>
           <div class="table-shell">
             <table id="image-table">
-              <thead><tr><th class="select-col"><input id="library-select-all" type="checkbox" aria-label="Alle angezeigten Assets auswählen" /></th><th class="thumb-col">Vorschau</th><th>Name</th><th>Tags</th><th>Projekt</th><th>Status</th><th>Hinzugefügt</th><th class="action-col"><span class="sr-only">Aktionen</span></th></tr></thead>
+              <thead><tr><th class="select-col"><input id="library-select-all" type="checkbox" aria-label="Alle angezeigten Assets auswählen" /></th><th class="thumb-col">Vorschau</th><th class="name-col">Name</th><th>Tags</th><th>Projekt</th><th class="status-col">Status</th><th class="date-col">Hinzugefügt</th><th class="action-col"><span class="sr-only">Aktionen</span></th></tr></thead>
               <tbody id="image-table-body"></tbody>
             </table>
             <div class="admin-empty" id="library-empty" hidden><h2>Noch keine Assets</h2><p>Füge das erste Asset zum Archiv hinzu – Bild oder MP4-Video.</p><button class="button primary" type="button" data-open-upload>Asset hinzufügen</button></div>
@@ -279,6 +279,25 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg>
         Löschen
       </button>
+    </div>
+    <div class="row-menu status-menu" id="status-menu" role="menu" aria-label="Projektstatus" hidden>
+      <button class="row-menu-item" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-status-value="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+        Veröffentlicht
+      </button>
+      <button class="row-menu-item" type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-status-value="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+        Nicht veröffentlicht
+      </button>
+    </div>
+    <div class="relation-dropdown" id="relation-dropdown" role="dialog" aria-labelledby="relation-dropdown-title" hidden>
+      <label class="relation-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" /></svg>
+        <input id="relation-dropdown-search" type="text" placeholder="Suchen…" aria-label="Suchen" autocomplete="off" />
+      </label>
+      <p class="relation-title" id="relation-dropdown-title">Tags</p>
+      <div class="relation-options" id="relation-dropdown-options" role="group" aria-labelledby="relation-dropdown-title"></div>
+      <p class="form-error" id="relation-dropdown-error" role="alert"></p>
     </div>
     <div class="toast" id="toast" role="status" hidden></div>
     <script type="module" src="/admin-assets/admin.js"></script>

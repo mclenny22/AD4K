@@ -12,9 +12,10 @@ const state = {
   selectedFiles: [],
   selectedProjects: new Set(),
   librarySelected: new Set(),
-  inlineEdit: null,
   batchBusy: false,
   rowMenu: null,
+  relationEdit: null,
+  statusMenu: null,
   projectOptions: [],
   projectOptionIndex: -1,
   projectDrag: null,
@@ -65,6 +66,8 @@ const el = {
   projectEmpty: $("#image-project-empty"),
   tagManager: $("#tag-manager-list"),
   rowMenu: $("#row-menu"),
+  relationDropdown: $("#relation-dropdown"),
+  statusMenu: $("#status-menu"),
   toast: $("#toast"),
 };
 
@@ -225,14 +228,13 @@ function renderImages() {
       <td><input type="checkbox" data-library-select="${escapeHtml(image.id)}" aria-label="${escapeHtml(image.original_name)} auswählen" ${state.librarySelected.has(image.id) ? "checked" : ""} /></td>
       <td>${mediaMarkup(image, "admin-thumb")}</td>
       <td><button class="cell-button" data-edit-field="name" data-image-id="${image.id}"><span class="file-name">${escapeHtml(image.original_name)}</span><small>${escapeHtml(image.alt_text || "Kein Alternativtext")}</small></button></td>
-      <td><button class="cell-button" data-inline-field="tag_ids" data-image-id="${image.id}"><span class="tags">${tags.length ? tags.map((name) => `<span class="tag">${escapeHtml(name)}</span>`).join("") : '<span class="admin-muted">Tags auswählen</span>'}</span></button>${inlineEditorMarkup(image.id, "tag_ids")}</td>
-      <td><button class="cell-button" data-inline-field="project_ids" data-image-id="${image.id}">${projects.length ? escapeHtml(projects.join(", ")) : '<span class="admin-muted">Projekt auswählen</span>'}</button>${inlineEditorMarkup(image.id, 'project_ids')}</td>
-      <td><button type="button" class="cell-button" data-inline-field="published" data-image-id="${escapeHtml(image.id)}"><span class="status">${status}</span></button>${inlineEditorMarkup(image.id, "published")}</td>
+      <td>${relationCellButton(image, "tag_ids", `<span class="tags">${tags.length ? tags.map((name) => `<span class="tag">${escapeHtml(name)}</span>`).join("") : '<span class="admin-muted">Tags auswählen</span>'}</span>`)}</td>
+      <td>${relationCellButton(image, "project_ids", projects.length ? escapeHtml(projects.join(", ")) : '<span class="admin-muted">Projekt auswählen</span>')}</td>
+      <td><span class="status${status === "Veröffentlicht" ? " is-live" : ""}">${status}</span></td>
       <td class="admin-muted">${formatDate(image.created_at)}</td>
       <td><div class="row-actions">${rowMenuTrigger("image", image.id, image.original_name)}</div></td>
     </tr>`;
   }).join("");
-  el.imageBody.querySelectorAll('[data-inline-relation]').forEach(input => { input.indeterminate = state.inlineEdit?.mixed.has(input.dataset.inlineRelation) && !state.inlineEdit.touched.has(input.dataset.inlineRelation); if (state.inlineEdit?.touched.has(input.dataset.inlineRelation)) input.checked = state.inlineEdit.touched.get(input.dataset.inlineRelation); });
 }
 
 function renderProjects() {
@@ -248,7 +250,7 @@ function renderProjects() {
       <td><button class="cell-button" data-edit-project="${project.id}"><span class="file-name">${escapeHtml(project.title)}</span></button></td>
       <td class="${project.client ? "" : "admin-muted"}">${escapeHtml(project.client || "—")}</td>
       <td class="description-cell ${project.description ? "" : "admin-muted"}">${escapeHtml(project.description || "Keine Beschreibung")}</td>
-      <td>${count}</td><td><span class="status">${project.published ? "Veröffentlicht" : "Entwurf"}</span></td>
+      <td>${count}</td><td><button type="button" class="cell-button" data-project-status="${escapeHtml(project.id)}" aria-label="Status von ${escapeHtml(project.title)}: ${project.published ? "Veröffentlicht" : "Nicht veröffentlicht"}" aria-haspopup="menu" aria-expanded="false" aria-controls="status-menu"><span class="status${project.published ? " is-live" : ""}">${project.published ? "Veröffentlicht" : "Nicht veröffentlicht"}</span></button></td>
       <td><div class="row-actions">${rowMenuTrigger("project", project.id, project.title)}</div></td>
     </tr>`;
   }).join("");
@@ -418,7 +420,7 @@ function renderExportImages() {
       <td><span class="file-name">${escapeHtml(image.original_name)}</span><small class="row-subtitle">${escapeHtml(image.alt_text || "Kein Alternativtext")}</small></td>
       <td><span class="tags">${tags.length ? tags.map((name) => `<span class="tag">${escapeHtml(name)}</span>`).join("") : '<span class="admin-muted">Keine Kategorien</span>'}</span></td>
       <td>${projects.length ? escapeHtml(projects.join(", ")) : '<span class="admin-muted">Kein Projekt</span>'}</td>
-      <td><span class="status">${status}</span></td>
+      <td><span class="status${status === "Veröffentlicht" ? " is-live" : ""}">${status}</span></td>
     </tr>`;
   }).join("");
 }
@@ -687,7 +689,7 @@ function openImage(image = null, field = "name") {
   $("#image-dialog-title").textContent = image ? "Asset bearbeiten" : "Asset hinzufügen";
   $("#image-name").value = image?.original_name || "";
   $("#image-alt").value = image?.alt_text || "";
-  $("#image-published").checked = Boolean(image?.published && !image?.archived);
+  $("#image-published").checked = image ? Boolean(image.published && !image.archived) : true;
   renderRelationOptions(el.imageTags, state.data.tags, image?.tag_ids || [], "image-tag");
   state.selectedProjects = new Set(image?.project_ids || []);
   el.projectSelection.value = image?.project_ids[0] || "";
@@ -714,7 +716,7 @@ function openProject(project = null) {
   $("#project-title").value = project?.title || "";
   $("#project-client").value = project?.client || "";
   $("#project-description").value = project?.description || "";
-  $("#project-published").checked = project ? Boolean(project.published) : true;
+  $("#project-published").checked = project ? Boolean(project.published) : false;
   $('#project-editor-title').textContent = project?.title || 'Neues Projekt';
   openThumbnailPicker(project);
   openLayoutEditor(project);
@@ -725,7 +727,10 @@ function openProject(project = null) {
 }
 
 function updateProjectHeaderInset() {
-  $('#project-editor .project-editor-heading').style.top = `${$('.admin-topbar').getBoundingClientRect().height}px`;
+  // The side navigation only sits above the editor once narrow screens turn it into a top bar.
+  const bar = $('.admin-topbar').getBoundingClientRect();
+  const overlaps = bar.height && !(bar.width < (window.innerWidth || 0) / 2);
+  $('#project-editor .project-editor-heading').style.top = `${overlaps ? bar.height : 0}px`;
 }
 window.addEventListener('resize', updateProjectHeaderInset);
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(updateProjectHeaderInset).observe($('.admin-topbar'));
@@ -889,6 +894,37 @@ $("#logout").addEventListener("click", async () => {
 
 document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
 $("#add-image-button").addEventListener("click", () => openImage());
+
+// Files dropped anywhere on Alle Assets open the upload drawer with the whole set queued.
+const librarySection = $('[data-view-content="library"]');
+let libraryDragDepth = 0;
+const draggingFiles = (event) => [...(event.dataTransfer?.types || [])].includes("Files");
+const endLibraryDrag = () => { libraryDragDepth = 0; librarySection.classList.remove("is-file-drag"); };
+librarySection.addEventListener("dragenter", (event) => {
+  if (!draggingFiles(event) || el.imageDialog.open) return;
+  event.preventDefault();
+  libraryDragDepth += 1;
+  librarySection.classList.add("is-file-drag");
+});
+librarySection.addEventListener("dragover", (event) => {
+  if (!draggingFiles(event) || el.imageDialog.open) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "copy";
+});
+librarySection.addEventListener("dragleave", (event) => {
+  if (!draggingFiles(event)) return;
+  libraryDragDepth = Math.max(0, libraryDragDepth - 1);
+  if (!libraryDragDepth) endLibraryDrag();
+});
+librarySection.addEventListener("drop", (event) => {
+  if (!draggingFiles(event) || el.imageDialog.open) return;
+  event.preventDefault();
+  endLibraryDrag();
+  const files = [...event.dataTransfer.files];
+  if (!files.length) return;
+  openImage();
+  selectFiles(files);
+});
 $("#add-project-button").addEventListener("click", () => openProject());
 $("#manage-tags-button").addEventListener("click", () => { closeRowMenu(); openTags(); });
 document.querySelectorAll("[data-open-upload]").forEach((button) => button.addEventListener("click", () => openImage()));
@@ -1501,72 +1537,21 @@ function updateLibrarySelection() {
   $('#library-delete-selection').hidden = !state.librarySelected.size;
   $('#library-delete-selection').disabled = state.batchBusy;
 }
-function inlineEditorMarkup(id, field) {
-  const edit = state.inlineEdit;
-  if (!edit || edit.anchor !== id || edit.field !== field) return '';
-  let options;
-  if (field === 'published') options = `<label class="field"><span>Status für ${edit.ids.length} Assets</span><select data-inline-status><option value="">Bitte wählen</option><option value="true" ${edit.status === true ? 'selected' : ''}>Veröffentlicht</option><option value="false" ${edit.status === false ? 'selected' : ''}>Archiviert</option></select></label>`;
-  else {
-    const values = field === 'tag_ids' ? state.data.tags : state.data.projects;
-    options = `<p>${edit.ids.length} Assets · Gemischte Zuordnungen bleiben bis zur Änderung erhalten.</p>` + values.map(item => `<label class="tag-check"><input type="checkbox" data-inline-relation="${escapeHtml(item.id)}" ${edit.values.has(item.id) ? 'checked' : ''} /><span>${escapeHtml(item.name || item.title)}${edit.mixed.has(item.id) ? ' (teilweise)' : ''}</span></label>`).join('');
-  }
-  return `<div class="cell-editor" role="group" aria-label="${field === 'tag_ids' ? 'Tags' : field === 'project_ids' ? 'Projekte' : 'Status'} bearbeiten">${options}<div class="cell-editor-actions"><button type="button" class="button primary" data-inline-save ${state.batchBusy ? 'disabled' : ''}>Übernehmen</button><button type="button" class="button" data-inline-cancel>Abbrechen</button></div><p class="form-error" id="inline-error" role="alert"></p></div>`;
-}
 el.imageBody.addEventListener('change', event => {
   const selected = event.target.closest('[data-library-select]');
-  if (selected) {
-    selected.checked ? state.librarySelected.add(selected.dataset.librarySelect) : state.librarySelected.delete(selected.dataset.librarySelect);
-    if (!state.batchBusy) state.inlineEdit = null; renderImages(); return;
-  }
-  if (event.target.matches('[data-inline-status]')) state.inlineEdit.status = event.target.value === '' ? null : event.target.value === 'true';
-  const relation = event.target.closest('[data-inline-relation]');
-  if (relation) state.inlineEdit.touched.set(relation.dataset.inlineRelation, relation.checked);
-});
-el.imageBody.addEventListener('click', async event => {
-  if (event.target.closest('[data-inline-cancel]')) { state.inlineEdit = null; renderImages(); return; }
-  if (event.target.closest('[data-inline-save]')) {
-    if (state.batchBusy) return;
-    const edit = state.inlineEdit;
-    const changes = {};
-    if (edit.field === 'published') {
-      if (edit.status === null) { $('#inline-error').textContent = 'Wähle einen Status.'; return; }
-      changes.published = edit.status;
-    } else {
-      changes[`add_${edit.field}`] = [...edit.touched].filter(([, checked]) => checked).map(([id]) => id);
-      changes[`remove_${edit.field}`] = [...edit.touched].filter(([, checked]) => !checked).map(([id]) => id);
-    }
-    state.batchBusy = true; renderImages();
-    try {
-      await api('/api/images/batch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: edit.ids, changes }) });
-      state.inlineEdit = null; await refresh(); notify(`${edit.ids.length} Assets aktualisiert`);
-    } catch (error) { $('#inline-error').textContent = error.message; }
-    finally {
-      state.batchBusy = false;
-      if (state.inlineEdit) {
-        const message = $("#inline-error").textContent;
-        renderImages();
-        $("#inline-error").textContent = message;
-      } else updateLibrarySelection();
-    }
-    return;
-  }
-  const trigger = event.target.closest('[data-inline-field]');
-  if (!trigger || state.batchBusy) return;
-  const id = trigger.dataset.imageId, field = trigger.dataset.inlineField;
-  const ids = state.librarySelected.has(id) ? [...state.librarySelected] : [id];
-  const images = state.data.images.filter(image => ids.includes(image.id));
-  const values = field === 'published' ? [] : [...new Set(images.flatMap(image => image[field]))];
-  const common = values.filter(value => images.every(image => image[field].includes(value)));
-  const statuses = new Set(images.map(image => Boolean(image.published && !image.archived)));
-  state.inlineEdit = { anchor: id, ids, field, values: new Set(common), mixed: new Set(values.filter(value => !common.includes(value))), touched: new Map(), status: statuses.size === 1 ? [...statuses][0] : null };
+  if (!selected) return;
+  selected.checked ? state.librarySelected.add(selected.dataset.librarySelect) : state.librarySelected.delete(selected.dataset.librarySelect);
   renderImages();
-  el.imageBody.querySelector('.cell-editor input, .cell-editor select, .cell-editor button')?.focus();
+});
+el.imageBody.addEventListener('click', event => {
+  const trigger = event.target.closest('[data-relation-field]');
+  if (trigger) openRelationDropdown(trigger);
 });
 $('#library-select-all').addEventListener('change', event => {
   filteredImages().forEach(image => event.target.checked ? state.librarySelected.add(image.id) : state.librarySelected.delete(image.id));
-  state.inlineEdit = null; renderImages();
+  renderImages();
 });
-$('#library-clear-selection').addEventListener('click', () => { state.librarySelected.clear(); state.inlineEdit = null; renderImages(); });
+$('#library-clear-selection').addEventListener('click', () => { state.librarySelected.clear(); renderImages(); });
 
 const deleteSelectionDialog = $('#library-delete-dialog');
 const deleteSelectionConfirm = $('#library-delete-confirm');
@@ -1618,20 +1603,201 @@ $('#library-delete-form').addEventListener('submit', async event => {
     state.librarySelected.delete(id);
     state.exportSelected.delete(id);
   });
-  state.inlineEdit = null;
   deleteSelectionDialog.close();
   renderAll();
   $('#image-search').focus();
   notify(ids.size === 1 ? 'Asset gelöscht' : `${ids.size} Assets gelöscht`);
 });
 
-el.imageBody.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !state.inlineEdit || state.batchBusy) return;
-  event.preventDefault();
-  const { anchor, field } = state.inlineEdit;
-  state.inlineEdit = null; renderImages();
-  el.imageBody.querySelector(`[data-image-id="${anchor}"][data-inline-field="${field}"]`)?.focus();
+// Tag and project cells share one dropdown; each checkbox saves at once for the row or, on a selected row, the whole selection.
+const RELATIONS = {
+  tag_ids: { label: 'Tags', items: () => state.data.tags, name: item => item.name, search: 'Tags suchen…', noMatch: 'Kein Tag gefunden.', none: 'Noch keine Tags. Lege sie unter „Tags verwalten“ an.' },
+  project_ids: { label: 'Projekte', items: () => state.data.projects, name: item => item.title, search: 'Projekte suchen…', noMatch: 'Kein Projekt gefunden.', none: 'Noch keine Projekte. Lege sie unter „Projekte“ an.' },
+};
+function relationCellButton(image, field, content) {
+  const open = state.relationEdit?.anchor === image.id && state.relationEdit.field === field;
+  return `<button type="button" class="cell-button" data-relation-field="${field}" data-image-id="${escapeHtml(image.id)}" aria-haspopup="dialog" aria-controls="relation-dropdown" aria-expanded="${open}">${content}</button>`;
+}
+function relationTrigger() {
+  const edit = state.relationEdit;
+  return edit ? el.imageBody.querySelector(`[data-relation-field="${edit.field}"][data-image-id="${edit.anchor}"]`) : null;
+}
+function relationState(value) {
+  const { ids, field } = state.relationEdit;
+  const images = state.data.images.filter(image => ids.includes(image.id));
+  const count = images.filter(image => image[field].includes(value)).length;
+  return count === 0 ? 'off' : count === images.length ? 'on' : 'mixed';
+}
+function openRelationDropdown(trigger) {
+  const id = trigger.dataset.imageId, field = trigger.dataset.relationField;
+  if (state.relationEdit?.anchor === id && state.relationEdit.field === field) { closeRelationDropdown(true); return; }
+  closeRelationDropdown();
+  closeRowMenu();
+  closeFilterMenu();
+  const ids = state.librarySelected.has(id) ? [...state.librarySelected] : [id];
+  const config = RELATIONS[field];
+  state.relationEdit = { anchor: id, ids, field, busy: false };
+  relationTrigger()?.setAttribute('aria-expanded', 'true');
+  const search = $('#relation-dropdown-search');
+  search.value = '';
+  search.placeholder = config.search;
+  search.setAttribute('aria-label', config.search.replace('…', ''));
+  $('#relation-dropdown-error').textContent = '';
+  $('#relation-dropdown-title').textContent = ids.length > 1 ? `${config.label} für ${ids.length} Assets` : config.label;
+  el.relationDropdown.hidden = false;
+  renderRelationDropdown();
+  positionRelationDropdown();
+  search.focus();
+}
+function renderRelationDropdown() {
+  if (!state.relationEdit) return;
+  const config = RELATIONS[state.relationEdit.field];
+  const query = $('#relation-dropdown-search').value.trim().toLowerCase();
+  const items = config.items().filter(item => config.name(item).toLowerCase().includes(query));
+  const list = $('#relation-dropdown-options');
+  list.innerHTML = items.length
+    ? items.map(item => `<label class="relation-option"><input type="checkbox" data-relation-toggle="${escapeHtml(item.id)}" ${relationState(item.id) === 'on' ? 'checked' : ''} ${state.relationEdit.busy ? 'disabled' : ''} /><span>${escapeHtml(config.name(item))}</span></label>`).join('')
+    : `<p class="relation-empty">${config.items().length ? config.noMatch : config.none}</p>`;
+  list.querySelectorAll('[data-relation-toggle]').forEach(input => { input.indeterminate = relationState(input.dataset.relationToggle) === 'mixed'; });
+}
+function positionRelationDropdown() {
+  const trigger = relationTrigger();
+  if (!trigger) { closeRelationDropdown(); return; }
+  const anchor = trigger.getBoundingClientRect();
+  const menu = el.relationDropdown.getBoundingClientRect();
+  const below = anchor.bottom + 6;
+  el.relationDropdown.style.left = `${Math.max(8, Math.min(anchor.left, innerWidth - menu.width - 8))}px`;
+  el.relationDropdown.style.top = `${below + menu.height > innerHeight - 8 ? Math.max(8, anchor.top - menu.height - 6) : below}px`;
+}
+function closeRelationDropdown(returnFocus = false) {
+  if (!state.relationEdit) return;
+  const trigger = relationTrigger();
+  state.relationEdit = null;
+  el.relationDropdown.hidden = true;
+  trigger?.setAttribute('aria-expanded', 'false');
+  if (returnFocus) trigger?.focus();
+}
+async function toggleRelation(value, add) {
+  const edit = state.relationEdit;
+  if (!edit || edit.busy) return;
+  const { ids, field } = edit;
+  edit.busy = true;
+  $('#relation-dropdown-error').textContent = '';
+  try {
+    await api('/api/images/batch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids, changes: { [`add_${field}`]: add ? [value] : [], [`remove_${field}`]: add ? [] : [value] } }) });
+    state.data.images.forEach(image => {
+      if (!ids.includes(image.id)) return;
+      image[field] = image[field].filter(id => id !== value);
+      if (add) image[field].push(value);
+    });
+    // Everything showing tag or project counts, but not the studio form, which may hold unsaved edits.
+    renderFilters();
+    renderImages();
+    renderProjects();
+    renderTagManager();
+    renderExportFilters();
+    renderExportImages();
+  } catch (error) {
+    $('#relation-dropdown-error').textContent = error.message;
+  } finally {
+    edit.busy = false;
+    if (state.relationEdit === edit) {
+      renderRelationDropdown();
+      positionRelationDropdown();
+      el.relationDropdown.querySelector(`[data-relation-toggle="${value}"]`)?.focus();
+    }
+  }
+}
+el.relationDropdown.addEventListener('change', event => {
+  const toggle = event.target.closest('[data-relation-toggle]');
+  if (toggle) toggleRelation(toggle.dataset.relationToggle, toggle.checked);
 });
+$('#relation-dropdown-search').addEventListener('input', renderRelationDropdown);
+el.relationDropdown.addEventListener('keydown', event => {
+  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeRelationDropdown(true); return; }
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  const items = [$('#relation-dropdown-search'), ...el.relationDropdown.querySelectorAll('[data-relation-toggle]')];
+  const index = items.indexOf(document.activeElement);
+  event.preventDefault();
+  items[Math.max(0, Math.min(items.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus();
+});
+el.relationDropdown.addEventListener('focusout', event => {
+  if (event.relatedTarget && !el.relationDropdown.contains(event.relatedTarget)) closeRelationDropdown();
+});
+document.addEventListener('pointerdown', event => {
+  if (state.relationEdit && !el.relationDropdown.contains(event.target) && !event.target.closest?.('[data-relation-field]')) closeRelationDropdown();
+});
+window.addEventListener('resize', () => closeRelationDropdown());
+window.addEventListener('scroll', event => {
+  if (state.relationEdit && !el.relationDropdown.contains(event.target)) positionRelationDropdown();
+}, true);
+
+// Project status cells open a two-option menu; choosing saves only the visibility.
+function projectStatusTrigger() {
+  return state.statusMenu ? el.projectBody.querySelector(`[data-project-status="${state.statusMenu.id}"]`) : null;
+}
+function closeStatusMenu(returnFocus = false) {
+  if (!state.statusMenu) return;
+  const trigger = projectStatusTrigger();
+  state.statusMenu = null;
+  el.statusMenu.hidden = true;
+  trigger?.setAttribute('aria-expanded', 'false');
+  if (returnFocus) trigger?.focus();
+}
+function openStatusMenu(trigger) {
+  const id = trigger.dataset.projectStatus;
+  if (state.statusMenu?.id === id) { closeStatusMenu(true); return; }
+  closeStatusMenu();
+  closeRowMenu();
+  const published = Boolean(projectFor(id)?.published);
+  state.statusMenu = { id };
+  trigger.setAttribute('aria-expanded', 'true');
+  const items = [...el.statusMenu.querySelectorAll('[data-status-value]')];
+  items.forEach(item => item.setAttribute('aria-checked', String((item.dataset.statusValue === 'true') === published)));
+  el.statusMenu.hidden = false;
+  const anchor = trigger.getBoundingClientRect();
+  const menu = el.statusMenu.getBoundingClientRect();
+  el.statusMenu.style.left = `${Math.max(8, Math.min(anchor.left, innerWidth - menu.width - 8))}px`;
+  el.statusMenu.style.top = `${anchor.bottom + 4 + menu.height > innerHeight - 8 ? Math.max(8, anchor.top - menu.height - 4) : anchor.bottom + 4}px`;
+  (items.find(item => item.getAttribute('aria-checked') === 'true') || items[0])?.focus();
+}
+async function setProjectStatus(id, published) {
+  const project = projectFor(id);
+  closeStatusMenu();
+  if (!project || Boolean(project.published) === published) { projectStatusTrigger()?.focus(); return; }
+  try {
+    await api('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: project.id, slug: project.slug, title: project.title, client: project.client || '', description: project.description || '', sort_order: project.sort_order || 0, published }) });
+    project.published = published ? 1 : 0;
+    renderProjects();
+    notify(published ? 'Projekt veröffentlicht' : 'Projekt nicht mehr veröffentlicht');
+  } catch (error) {
+    notify(error.message);
+  }
+  el.projectBody.querySelector(`[data-project-status="${id}"]`)?.focus();
+}
+el.projectBody.addEventListener('click', event => {
+  const trigger = event.target.closest('[data-project-status]');
+  if (trigger) openStatusMenu(trigger);
+});
+el.statusMenu.addEventListener('click', event => {
+  const item = event.target.closest('[data-status-value]');
+  if (item && state.statusMenu) setProjectStatus(state.statusMenu.id, item.dataset.statusValue === 'true');
+});
+el.statusMenu.addEventListener('keydown', event => {
+  const items = [...el.statusMenu.querySelectorAll('[data-status-value]')];
+  const index = items.indexOf(document.activeElement);
+  const next = { ArrowDown: (index + 1) % items.length, ArrowUp: (index - 1 + items.length) % items.length, Home: 0, End: items.length - 1 }[event.key];
+  if (next !== undefined) { event.preventDefault(); items[next].focus(); }
+  if (event.key === 'Escape') { event.preventDefault(); closeStatusMenu(true); }
+  if (event.key === 'Tab') closeStatusMenu();
+});
+document.addEventListener('pointerdown', event => {
+  if (state.statusMenu && !el.statusMenu.contains(event.target) && !event.target.closest?.('[data-project-status]')) closeStatusMenu();
+});
+window.addEventListener('resize', () => closeStatusMenu());
+window.addEventListener('scroll', event => {
+  if (state.statusMenu && !el.statusMenu.contains(event.target)) closeStatusMenu();
+}, true);
 
 // Selection tools share one asset picker and one text editor across the canvas.
 function layoutToolbar(id) {

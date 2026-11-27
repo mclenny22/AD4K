@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="color-scheme" content="light" />
+<title>AD4K — Verwaltung (Astryx-Prototyp)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* Astryx Neutral tokens (values from astryx.atmeta.com/docs/tokens), light mode only */
+:root {
+  --font-family-body: Figtree, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-size-xs: .75rem; --font-size-sm: .8125rem; --font-size-base: .875rem; --font-size-lg: 1.0625rem; --font-size-xl: 1.25rem; --font-size-2xl: 1.5rem;
+  --font-weight-normal: 400; --font-weight-medium: 500; --font-weight-semibold: 600;
+  --spacing-0-5: .125rem; --spacing-1: .25rem; --spacing-1-5: .375rem; --spacing-2: .5rem; --spacing-3: .75rem; --spacing-4: 1rem; --spacing-5: 1.25rem; --spacing-6: 1.5rem; --spacing-8: 2rem; --spacing-10: 2.5rem;
+  --size-element-sm: 28px; --size-element-md: 32px; --size-element-lg: 36px;
+  --radius-inner: 8px; --radius-element: 12px; --radius-container: 16px; --radius-full: 9999px;
+  --border-width: 1px;
+  --color-accent: #1b1b1b; --color-on-accent: #fff;
+  --color-background-body: #f1f1f1; --color-background-surface: #fff; --color-background-card: #fff; --color-background-popover: #fff; --color-background-muted: #f1f1f1;
+  --color-background-hover: #0000000a; --color-background-selected: #00000012;
+  --color-text-primary: #000; --color-text-secondary: #474747; --color-text-disabled: #919191;
+  --color-border: #00000014; --color-border-emphasized: #d4d4d4;
+  --color-success: #198100; --color-success-muted: #19810014; --color-error: #c9303a; --color-error-muted: #c9303a14; --color-info: #0074e2;
+  --shadow-low: 0 1px 2px #0000000f; --shadow-med: 0 4px 16px #00000014, 0 1px 3px #0000000a; --shadow-high: 0 16px 48px #0000001f, 0 4px 12px #0000000f;
+  --focus-outline: 2px solid var(--color-accent); --focus-outline-offset: 3px;
+  --duration-fast: 175ms; --duration-medium: 410ms; --duration-exit: 175ms;
+  --ease-standard: cubic-bezier(.24, 1, .4, 1); --ease-exit: cubic-bezier(.3, 0, .6, .6);
+}
+@media (prefers-reduced-motion: reduce) { :root { --duration-fast: 0ms; --duration-medium: 0ms; --duration-exit: 0ms; } }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100svh; background: var(--color-background-body); color: var(--color-text-primary); font: var(--font-weight-normal) var(--font-size-base)/1.45 var(--font-family-body); -webkit-font-smoothing: antialiased; }
+button, input, textarea, select { font: inherit; color: inherit; }
+:is(button, a, input, textarea, select, [tabindex]):focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[hidden] { display: none !important; }
+
+/* App shell + SideNav */
+.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100svh; transition: grid-template-columns var(--duration-medium) var(--ease-standard); }
+.shell.collapsed { grid-template-columns: 64px minmax(0, 1fr); }
+.sidenav { position: sticky; top: 0; display: flex; flex-direction: column; gap: var(--spacing-0-5); height: 100svh; padding: var(--spacing-3); overflow: hidden; }
+.sidenav-head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-2); height: var(--size-element-lg); margin-bottom: var(--spacing-4); padding-left: var(--spacing-2); }
+.brand { font-weight: var(--font-weight-semibold); letter-spacing: -.01em; white-space: nowrap; color: inherit; text-decoration: none; }
+.collapsed .brand, .collapsed .nav-label, .collapsed .nav-section { display: none; }
+.collapsed .sidenav-head { padding-left: 0; justify-content: center; }
+.nav-section { margin: var(--spacing-4) var(--spacing-3) var(--spacing-1); color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.nav-item { display: flex; align-items: center; gap: var(--spacing-3); width: 100%; height: var(--size-element-lg); padding: 0 var(--spacing-3); border: 0; border-radius: var(--radius-element); background: transparent; color: var(--color-text-secondary); text-align: left; text-decoration: none; cursor: pointer; white-space: nowrap; transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast); }
+.nav-item:hover { background: var(--color-background-hover); color: var(--color-text-primary); }
+.nav-item[aria-current="page"] { background: var(--color-background-surface); color: var(--color-text-primary); font-weight: var(--font-weight-medium); box-shadow: var(--shadow-low); }
+.nav-spacer { flex: 1; }
+.main { min-width: 0; padding: var(--spacing-3) var(--spacing-3) var(--spacing-3) 0; }
+.page { min-height: calc(100svh - 2 * var(--spacing-3)); padding: var(--spacing-8); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-container); background: var(--color-background-surface); }
+
+/* Layout header */
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--spacing-4); margin-bottom: var(--spacing-6); }
+.eyebrow { margin: 0 0 var(--spacing-1); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+h1 { margin: 0; font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); letter-spacing: -.015em; line-height: 1.2; }
+h2 { margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+.muted { color: var(--color-text-secondary); }
+.supporting { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--spacing-1-5); height: var(--size-element-md); padding: 0 var(--spacing-3); border: var(--border-width) solid var(--color-border-emphasized); border-radius: var(--radius-element); background: var(--color-background-surface); font-weight: var(--font-weight-medium); white-space: nowrap; cursor: pointer; transition: background-color var(--duration-fast), border-color var(--duration-fast), transform var(--duration-fast) var(--ease-standard); }
+.btn:hover { background: var(--color-background-muted); }
+.btn:active { transform: scale(.98); }
+.btn.primary { border-color: transparent; background: var(--color-accent); color: var(--color-on-accent); }
+.btn.primary:hover { background: #333; }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.ghost:hover { background: var(--color-background-hover); }
+.btn.destructive { border-color: transparent; background: var(--color-error); color: #fff; }
+.btn.danger-text { border-color: transparent; background: transparent; color: var(--color-error); }
+.btn.danger-text:hover { background: var(--color-error-muted); }
+.btn[disabled] { opacity: .45; pointer-events: none; }
+.icon-btn { width: var(--size-element-md); padding: 0; }
+.btn.sm { height: var(--size-element-sm); padding: 0 var(--spacing-2); font-size: var(--font-size-sm); }
+.icon-btn.sm { width: var(--size-element-sm); padding: 0; }
+.count { display: inline-grid; min-width: 18px; height: 18px; place-items: center; padding: 0 5px; border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font-size: 11px; }
+
+/* Inputs */
+.field { display: grid; gap: var(--spacing-1-5); }
+.field-label { font-weight: var(--font-weight-medium); }
+.input, .textarea, .selector { width: 100%; min-height: var(--size-element-lg); padding: 0 var(--spacing-3); border: var(--border-width) solid var(--color-border-emphasized); border-radius: var(--radius-element); background: var(--color-background-surface); outline: 0; transition: border-color var(--duration-fast), box-shadow var(--duration-fast); }
+.textarea { min-height: 96px; padding: var(--spacing-2) var(--spacing-3); resize: vertical; }
+.input:focus, .textarea:focus, .selector:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px #1b1b1b14; }
+.selector { appearance: none; padding-right: var(--spacing-8); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23474747' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; cursor: pointer; }
+.input-group { position: relative; display: flex; align-items: center; }
+.input-group > svg { position: absolute; left: var(--spacing-3); color: var(--color-text-secondary); pointer-events: none; }
+.input-group .input { padding-left: var(--spacing-8); min-height: var(--size-element-md); }
+.checkbox { appearance: none; display: inline-grid; width: 16px; height: 16px; flex: none; place-items: center; margin: 0; border: 1.5px solid #b5b5b5; border-radius: 5px; background: var(--color-background-surface); cursor: pointer; transition: background-color var(--duration-fast), border-color var(--duration-fast); }
+.checkbox:checked, .checkbox:indeterminate { border-color: var(--color-accent); background: var(--color-accent); }
+.checkbox:checked::after { content: ''; width: 8px; height: 4px; margin-top: -2px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg); }
+.checkbox:indeterminate::after { content: ''; width: 8px; height: 2px; background: #fff; border-radius: 2px; }
+.switch { appearance: none; position: relative; width: 36px; height: 20px; flex: none; margin: 0; border-radius: var(--radius-full); background: var(--color-border-emphasized); cursor: pointer; transition: background-color var(--duration-fast); }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-low); transition: transform var(--duration-fast) var(--ease-standard); }
+.switch:checked { background: var(--color-accent); }
+.switch:checked::after { transform: translateX(16px); }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-3); min-height: var(--size-element-lg); padding: var(--spacing-2) var(--spacing-3); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-element); cursor: pointer; }
+
+/* Toolbar */
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-2); margin-bottom: var(--spacing-3); flex-wrap: wrap; }
+.toolbar-group { display: flex; align-items: center; gap: var(--spacing-2); }
+
+/* Table */
+.table-wrap { overflow-x: auto; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-container); }
+table { width: 100%; border-collapse: collapse; }
+th { height: 40px; padding: 0 var(--spacing-3); color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); text-align: left; white-space: nowrap; background: var(--color-background-muted); }
+td { height: 60px; padding: var(--spacing-2) var(--spacing-3); border-top: var(--border-width) solid var(--color-border); vertical-align: middle; }
+tbody tr { transition: background-color var(--duration-fast); }
+tbody tr:hover { background: #00000005; }
+tbody tr.is-selected { background: #0000000a; }
+.col-check { width: 44px; }
+.col-thumb { width: 64px; }
+.col-action { width: 52px; text-align: right; }
+.thumb { position: relative; display: block; width: 44px; height: 44px; overflow: hidden; border-radius: var(--radius-inner); background: var(--color-background-muted); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb .play { position: absolute; inset: auto 3px 3px auto; display: grid; width: 16px; height: 16px; place-items: center; border-radius: 50%; background: #000000a0; color: #fff; }
+.thumb .play svg { width: 9px; height: 9px; fill: currentColor; stroke: none; }
+.link-btn { padding: 0; border: 0; background: none; font-weight: var(--font-weight-medium); text-align: left; cursor: pointer; }
+.name-cell { max-width: 300px; }
+.name-cell .link-btn { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cell-btn { display: flex; align-items: center; flex-wrap: wrap; gap: var(--spacing-1); min-height: var(--size-element-md); width: 100%; margin: 0 calc(-1 * var(--spacing-2)); padding: var(--spacing-1) var(--spacing-2); border: var(--border-width) solid transparent; border-radius: var(--radius-inner); background: none; text-align: left; cursor: pointer; transition: border-color var(--duration-fast), background-color var(--duration-fast); }
+.cell-btn:hover { border-color: var(--color-border-emphasized); background: var(--color-background-surface); }
+.cell-btn .placeholder { color: var(--color-text-disabled); }
+.table-foot { display: flex; justify-content: space-between; padding: var(--spacing-3); border-top: var(--border-width) solid var(--color-border); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+
+/* Token + Badge */
+.token { display: inline-flex; align-items: center; height: 22px; padding: 0 var(--spacing-2); border-radius: var(--radius-inner); background: var(--color-background-muted); color: var(--color-text-secondary); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); white-space: nowrap; }
+.badge { display: inline-flex; align-items: center; gap: var(--spacing-1-5); height: 22px; padding: 0 var(--spacing-2); border-radius: var(--radius-full); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); white-space: nowrap; }
+.badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge.live { background: var(--color-success-muted); color: var(--color-success); }
+.badge.off { background: var(--color-background-muted); color: var(--color-text-secondary); }
+.token-toggle { height: var(--size-element-sm); padding: 0 var(--spacing-3); border: var(--border-width) solid var(--color-border-emphasized); border-radius: var(--radius-full); background: var(--color-background-surface); font-size: var(--font-size-sm); cursor: pointer; }
+.token-toggle[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
+
+/* Table selection toolbar */
+.selection-bar { display: flex; align-items: center; gap: var(--spacing-2); height: 0; margin-bottom: 0; padding: 0 var(--spacing-2) 0 var(--spacing-4); overflow: hidden; border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); opacity: 0; transition: height var(--duration-medium) var(--ease-standard), margin var(--duration-medium) var(--ease-standard), opacity var(--duration-fast); }
+.selection-bar.open { height: 44px; margin-bottom: var(--spacing-3); opacity: 1; }
+.selection-bar .btn { border-color: transparent; background: transparent; color: inherit; }
+.selection-bar .btn:hover { background: #ffffff1f; }
+.selection-bar .btn.danger { color: #ff8f86; }
+.selection-bar .hint { flex: 1; color: #ffffffa0; font-size: var(--font-size-sm); }
+
+/* Empty state */
+.empty { display: grid; justify-items: center; gap: var(--spacing-2); padding: var(--spacing-10) var(--spacing-4); text-align: center; }
+.empty-icon { display: grid; width: 44px; height: 44px; place-items: center; margin-bottom: var(--spacing-2); border-radius: var(--radius-element); background: var(--color-background-muted); color: var(--color-text-secondary); }
+.empty p { margin: 0 0 var(--spacing-2); color: var(--color-text-secondary); }
+
+/* Popover / Menu / MultiSelector */
+.popover { position: fixed; z-index: 50; min-width: 200px; max-width: 300px; padding: var(--spacing-1); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-element); background: var(--color-background-popover); box-shadow: var(--shadow-med); animation: pop-in var(--duration-fast) var(--ease-standard); }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.menu-item { display: flex; align-items: center; gap: var(--spacing-2); width: 100%; height: var(--size-element-md); padding: 0 var(--spacing-2); border: 0; border-radius: var(--radius-inner); background: transparent; text-align: left; cursor: pointer; outline: 0; }
+.menu-item:hover, .menu-item:focus-visible { background: var(--color-background-hover); }
+.menu-item.danger { color: var(--color-error); }
+.menu-divider { height: 1px; margin: var(--spacing-1) 0; background: var(--color-border); }
+.ms-search { display: flex; align-items: center; gap: var(--spacing-2); padding: 0 var(--spacing-2); border-bottom: var(--border-width) solid var(--color-border); margin: calc(-1 * var(--spacing-1)) calc(-1 * var(--spacing-1)) var(--spacing-1); color: var(--color-text-secondary); }
+.ms-search input { flex: 1; height: 38px; border: 0; outline: 0; background: transparent; color: var(--color-text-primary); }
+.ms-title { padding: var(--spacing-2) var(--spacing-2) var(--spacing-1); color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.ms-list { max-height: 260px; overflow-y: auto; }
+.ms-empty { padding: var(--spacing-3) var(--spacing-2); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+
+/* Dialog + Drawer */
+dialog { padding: 0; border: 0; color: inherit; background: var(--color-background-popover); }
+dialog::backdrop { background: #0000004d; animation: fade-in var(--duration-medium) var(--ease-standard); }
+@keyframes fade-in { from { opacity: 0; } }
+.dialog { width: min(480px, calc(100vw - 2rem)); border-radius: var(--radius-container); box-shadow: var(--shadow-high); animation: dialog-in var(--duration-medium) var(--ease-standard); }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.dialog-inner { display: grid; gap: var(--spacing-4); padding: var(--spacing-6); }
+.dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacing-3); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: var(--spacing-2); }
+.drawer { position: fixed; inset: 0 0 0 auto; width: min(480px, calc(100vw - 56px)); max-width: none; height: 100svh; max-height: none; margin: 0; box-shadow: var(--shadow-high); animation: drawer-in var(--duration-medium) var(--ease-standard); }
+.drawer.closing { animation: drawer-out var(--duration-exit) var(--ease-exit) forwards; }
+@keyframes drawer-in { from { transform: translateX(100%); } }
+@keyframes drawer-out { to { transform: translateX(100%); } }
+.drawer form { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+.drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacing-3); padding: var(--spacing-5) var(--spacing-6); border-bottom: var(--border-width) solid var(--color-border); }
+.drawer-body { display: grid; align-content: start; gap: var(--spacing-5); padding: var(--spacing-6); overflow-y: auto; }
+.drawer-foot { display: flex; justify-content: flex-end; gap: var(--spacing-2); padding: var(--spacing-4) var(--spacing-6); border-top: var(--border-width) solid var(--color-border); }
+.file-input { display: grid; place-items: center; gap: var(--spacing-2); min-height: 170px; padding: var(--spacing-6); border: 1.5px dashed var(--color-border-emphasized); border-radius: var(--radius-element); background: var(--color-background-muted); text-align: center; cursor: pointer; transition: border-color var(--duration-fast), background-color var(--duration-fast); }
+.file-input:hover, .file-input.drag { border-color: var(--color-accent); background: #0000000a; }
+.file-input input { position: absolute; opacity: 0; pointer-events: none; }
+.file-preview { width: 100%; max-height: 240px; object-fit: contain; border-radius: var(--radius-inner); background: var(--color-background-muted); }
+.queue { display: grid; gap: var(--spacing-2); }
+.queue-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--spacing-1) var(--spacing-3); font-size: var(--font-size-sm); }
+.progress { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-background-muted); }
+.progress span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--color-accent); transition: width 200ms linear; }
+.combobox-trigger { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-2); width: 100%; min-height: var(--size-element-lg); padding: var(--spacing-1) var(--spacing-2) var(--spacing-1) var(--spacing-3); border: var(--border-width) solid var(--color-border-emphasized); border-radius: var(--radius-element); background: var(--color-background-surface); text-align: left; cursor: pointer; }
+.combobox-trigger .tokens { display: flex; flex-wrap: wrap; gap: var(--spacing-1); }
+
+/* Toast */
+.toasts { position: fixed; z-index: 100; right: var(--spacing-6); bottom: var(--spacing-6); display: grid; gap: var(--spacing-2); }
+.toast { display: flex; align-items: center; gap: var(--spacing-3); min-width: 260px; padding: var(--spacing-3) var(--spacing-3) var(--spacing-3) var(--spacing-4); border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); box-shadow: var(--shadow-high); font-size: var(--font-size-sm); animation: toast-in var(--duration-medium) var(--ease-standard); }
+.toast .btn { margin-left: auto; height: var(--size-element-sm); border-color: #ffffff33; background: transparent; color: inherit; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+
+/* Projects */
+.grip { display: grid; width: var(--size-element-sm); height: var(--size-element-sm); place-items: center; border: 0; border-radius: var(--radius-inner); background: none; color: var(--color-text-secondary); cursor: grab; touch-action: none; }
+.grip:hover { background: var(--color-background-hover); }
+tr.dragging { position: relative; z-index: 2; background: var(--color-background-surface); box-shadow: var(--shadow-med); }
+tr.dragging td { border-top-color: transparent; }
+.desc-cell { max-width: 320px; overflow: hidden; color: var(--color-text-secondary); text-overflow: ellipsis; white-space: nowrap; }
+
+/* Project editor */
+.editor-head { position: sticky; top: var(--spacing-3); z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-4); margin: calc(-1 * var(--spacing-8)) calc(-1 * var(--spacing-8)) var(--spacing-6); padding: var(--spacing-4) var(--spacing-8); border-bottom: var(--border-width) solid var(--color-border); border-radius: var(--radius-container) var(--radius-container) 0 0; background: #ffffffe8; backdrop-filter: blur(8px); }
+.editor-id { display: flex; align-items: center; gap: var(--spacing-3); }
+.editor-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(240px, .8fr); gap: var(--spacing-6); margin-bottom: var(--spacing-8); }
+.card { display: grid; gap: var(--spacing-4); padding: var(--spacing-5); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-container); background: var(--color-background-card); }
+.thumb-preview { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-inner); background: var(--color-background-muted); }
+.canvas { padding: 15px; border-radius: var(--radius-container); background: #111; }
+.canvas-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 15px; margin-bottom: 15px; }
+.canvas-tile { position: relative; overflow: hidden; border: 0; padding: 0; border-radius: 2px; background: #2a2a2a; cursor: pointer; outline-offset: 2px; }
+.canvas-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.canvas-tile[aria-pressed="true"] { outline: 2px solid #fff; }
+.canvas-empty { border: 1px dashed #444; border-radius: 2px; background: transparent; color: #777; cursor: pointer; font-size: var(--font-size-xs); }
+.canvas-empty[aria-pressed="true"] { border-color: #fff; color: #fff; }
+.tile-toolbar { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-element); background: var(--color-background-popover); color: var(--color-text-primary); box-shadow: var(--shadow-med); animation: pop-in var(--duration-fast) var(--ease-standard); }
+
+/* Export + Studio */
+.config { display: grid; grid-template-columns: minmax(220px, .7fr) minmax(320px, 1.6fr); gap: var(--spacing-5); margin-bottom: var(--spacing-6); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+.form-card { display: grid; max-width: 640px; gap: var(--spacing-5); }
+
+/* Prototype note */
+.proto-note { position: fixed; z-index: 90; left: 50%; bottom: var(--spacing-4); transform: translateX(-50%); padding: var(--spacing-1-5) var(--spacing-3); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-full); background: var(--color-background-popover); box-shadow: var(--shadow-low); color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+
+@media (max-width: 860px) {
+  .shell, .shell.collapsed { grid-template-columns: 64px minmax(0, 1fr); }
+  .shell .brand, .shell .nav-label, .shell .nav-section { display: none; }
+  .page { padding: var(--spacing-5); }
+  .editor-head { margin: calc(-1 * var(--spacing-5)) calc(-1 * var(--spacing-5)) var(--spacing-5); padding: var(--spacing-3) var(--spacing-5); }
+  .editor-grid, .config { grid-template-columns: 1fr; }
+  .drawer { width: 100vw; }
+}
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <nav class="sidenav" aria-label="Verwaltungsbereiche">
+    <div class="sidenav-head">
+      <a class="brand" href="#" onclick="return false">AD4K / Archiv</a>
+      <button class="btn ghost icon-btn sm" id="collapse" type="button" aria-label="Navigation einklappen" aria-expanded="true" data-icon="sidebar"></button>
+    </div>
+    <button class="nav-item" data-view="library" aria-current="page" data-icon="photo"><span class="nav-label">Alle Assets</span></button>
+    <button class="nav-item" data-view="projects" data-icon="grid"><span class="nav-label">Projekte</span></button>
+    <button class="nav-item" data-view="export" data-icon="file"><span class="nav-label">Portfolio-Export</span></button>
+    <button class="nav-item" data-view="studio" data-icon="store"><span class="nav-label">Studio-Informationen</span></button>
+    <div class="nav-spacer"></div>
+    <a class="nav-item" href="#" onclick="toast('Prototyp: öffnet die Website in einem neuen Tab');return false" data-icon="external"><span class="nav-label">Website öffnen</span></a>
+    <button class="nav-item" type="button" onclick="toast('Prototyp: Abmelden ist deaktiviert')" data-icon="logout"><span class="nav-label">Abmelden</span></button>
+  </nav>
+
+  <main class="main">
+    <!-- Alle Assets -->
+    <section class="page" data-content="library">
+      <div class="page-head">
+        <div><p class="eyebrow">Asset-Bibliothek</p><h1>Alle Assets</h1></div>
+        <span class="muted" id="asset-count"></span>
+      </div>
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <label class="input-group" style="width:260px"><span class="sr-only">Assets filtern</span><span data-icon="search"></span><input class="input" id="search" type="search" placeholder="Assets filtern…" /></label>
+          <button class="btn" id="tag-filter" type="button" aria-haspopup="dialog" aria-expanded="false">Tags <span class="count" id="tag-filter-count" hidden></span><span data-icon="chevron"></span></button>
+        </div>
+        <div class="toolbar-group">
+          <button class="btn ghost" id="manage-tags" type="button">Tags verwalten</button>
+          <button class="btn primary" id="add-asset" type="button" data-icon="plus">Asset hinzufügen</button>
+        </div>
+      </div>
+      <div class="selection-bar" id="selection-bar" role="region" aria-label="Auswahl">
+        <strong id="selection-count">0 ausgewählt</strong>
+        <span class="hint">Status, Projekte oder Tags in einer ausgewählten Zeile ändern alle.</span>
+        <button class="btn sm" id="clear-selection" type="button">Auswahl aufheben</button>
+        <button class="btn sm danger" id="delete-selection" type="button" data-icon="trash">Auswahl löschen</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th class="col-check"><input class="checkbox" id="select-all" type="checkbox" aria-label="Alle angezeigten Assets auswählen" /></th><th class="col-thumb">Vorschau</th><th>Name</th><th>Tags</th><th>Projekte</th><th>Status</th><th>Hinzugefügt</th><th class="col-action"><span class="sr-only">Aktionen</span></th></tr></thead>
+          <tbody id="asset-body"></tbody>
+        </table>
+        <div class="empty" id="asset-empty" hidden><div class="empty-icon" data-icon="search"></div><h2>Keine passenden Assets</h2><p>Kein Asset entspricht der Suche und den gewählten Tags.</p><button class="btn" type="button" id="reset-filters">Filter zurücksetzen</button></div>
+        <div class="table-foot"><span id="asset-foot"></span><span>Mehrfachauswahl mit Shift-Klick</span></div>
+      </div>
+    </section>
+
+    <!-- Projekte -->
+    <section class="page" data-content="projects" hidden>
+      <div class="page-head">
+        <div><p class="eyebrow">Projektübersicht</p><h1>Projekte</h1><p class="supporting" style="margin:var(--spacing-2) 0 0">Am Griff ziehen, um Projekte zu sortieren. Tastatur: Griff fokussieren, dann Pfeil hoch/runter.</p></div>
+        <button class="btn primary" id="add-project" type="button" data-icon="plus">Neues Projekt</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="width:44px"><span class="sr-only">Reihenfolge</span></th><th>Name</th><th>Kunde / Art</th><th>Beschreibung</th><th>Assets</th><th>Status</th><th class="col-action"><span class="sr-only">Aktionen</span></th></tr></thead>
+          <tbody id="project-body"></tbody>
+        </table>
+        <div class="table-foot"><span id="project-foot"></span></div>
+      </div>
+      <p class="sr-only" id="reorder-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Projekt-Editor -->
+    <section class="page" data-content="editor" hidden>
+      <form id="project-form">
+        <div class="editor-head">
+          <div class="editor-id">
+            <button class="btn icon-btn" type="button" id="editor-back" aria-label="Zurück zu den Projekten" data-icon="arrow-left"></button>
+            <div><p class="eyebrow" style="margin:0">Projekte</p><h1 id="editor-title" tabindex="-1" style="font-size:var(--font-size-xl)">Neues Projekt</h1></div>
+          </div>
+          <div class="toolbar-group"><button class="btn ghost" type="button" id="editor-cancel">Abbrechen</button><button class="btn primary" type="submit">Projekt speichern</button></div>
+        </div>
+        <div class="editor-grid">
+          <div class="card">
+            <label class="field"><span class="field-label">Titel</span><input class="input" id="p-title" required maxlength="160" /></label>
+            <label class="field"><span class="field-label">Kunde / Art</span><input class="input" id="p-client" /></label>
+            <label class="field"><span class="field-label">Beschreibung</span><textarea class="textarea" id="p-desc"></textarea></label>
+            <label class="switch-row"><span><span class="field-label">Veröffentlicht</span><br /><span class="supporting">Nur veröffentlichte Projekte erscheinen auf der Website.</span></span><input class="switch" id="p-published" type="checkbox" /></label>
+          </div>
+          <div class="card">
+            <label class="field"><span class="field-label">Vorschaubild</span><select class="selector" id="p-thumb"></select><span class="supporting">Ohne Auswahl wird das erste veröffentlichte Projekt-Asset verwendet.</span></label>
+            <img class="thumb-preview" id="p-thumb-preview" alt="Vorschau des Projekt-Vorschaubilds" />
+          </div>
+        </div>
+        <div class="toolbar"><div><h2>Asset-Layout</h2><p class="supporting" style="margin:var(--spacing-1) 0 0">Element oder leere Spalte auswählen, um die Werkzeugleiste zu öffnen. Escape hebt die Auswahl auf.</p></div><button class="btn sm" type="button" id="layout-auto">Automatisch</button></div>
+        <div class="canvas" id="canvas"></div>
+      </form>
+    </section>
+
+    <!-- Portfolio-Export -->
+    <section class="page" data-content="export" hidden>
+      <div class="page-head">
+        <div><p class="eyebrow">Portfolio für Kunden</p><h1>Portfolio-Export</h1><p class="supporting" style="margin:var(--spacing-2) 0 0">Der Druckexport enthält nur Bilder; MP4-Videos werden hier nicht aufgeführt.</p></div>
+        <button class="btn primary" id="create-pdf" type="button" disabled>Portfolio-PDF erstellen</button>
+      </div>
+      <div class="config">
+        <div class="card">
+          <label class="field"><span class="field-label">Schwerpunkt der Auswahl</span><input class="input" id="x-title" placeholder="Grafikdesign" maxlength="120" /><span class="supporting">Titelblatt: „Eine Auswahl unserer Arbeiten im Bereich [Schwerpunkt].“</span></label>
+          <label class="field"><span class="field-label">Nach Projekt filtern</span><select class="selector" id="x-project"><option value="">Alle Projekte</option></select></label>
+        </div>
+        <div class="card" style="align-content:start">
+          <span class="field-label">Nach Kategorie filtern</span>
+          <div class="chips" id="x-tags"></div>
+          <span class="supporting">Bei mehreren Kategorien erscheinen Bilder, die mindestens einer entsprechen.</span>
+        </div>
+      </div>
+      <div class="toolbar">
+        <strong id="x-summary">0 Bilder ausgewählt</strong>
+        <div class="toolbar-group"><button class="btn" id="x-select-visible" type="button">Alle angezeigten auswählen</button><button class="btn ghost" id="x-clear" type="button">Auswahl aufheben</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th class="col-check"><span class="sr-only">Auswählen</span></th><th class="col-thumb">Vorschau</th><th>Name</th><th>Kategorien</th><th>Projekt</th><th>Status</th></tr></thead>
+          <tbody id="x-body"></tbody>
+        </table>
+        <div class="table-foot"><span id="x-foot"></span></div>
+      </div>
+    </section>
+
+    <!-- Studio -->
+    <section class="page" data-content="studio" hidden>
+      <div class="page-head"><div><p class="eyebrow">Öffentliche Website</p><h1>Studio-Informationen</h1></div></div>
+      <form class="form-card" id="studio-form">
+        <label class="field"><span class="field-label">Abschnittsüberschrift</span><input class="input" value="Who we are" /></label>
+        <label class="field"><span class="field-label">Über das Studio</span><textarea class="textarea">AD4K is an independent creative practice working across identity, image-making and digital experiences. We build visual systems that are precise enough to be useful and open enough to stay alive.</textarea></label>
+        <label class="field"><span class="field-label">Ausgewählte Kunden</span><textarea class="textarea" style="min-height:140px">Adidas
+New Balance
+Nike
+Stone Techno
+Glitch Festival
+Terra Kaffe</textarea><span class="supporting">Ein Kunde pro Zeile.</span></label>
+        <label class="field"><span class="field-label">Footer · Kontakt</span><input class="input" value="Contact" /></label>
+        <label class="field"><span class="field-label">Footer · Adresse</span><input class="input" value="Elßholzstrasse 23, Berlin" /></label>
+        <label class="field"><span class="field-label">Footer · E-Mail</span><input class="input" value="hi@ad4k.studio" /></label>
+        <div class="dialog-actions" style="justify-content:flex-start"><button class="btn primary" type="submit">Informationen speichern</button></div>
+      </form>
+    </section>
+  </main>
+</div>
+
+<!-- Asset drawer -->
+<dialog class="drawer" id="asset-drawer" aria-labelledby="drawer-title">
+  <form id="asset-form" method="dialog">
+    <div class="drawer-head">
+      <div><p class="eyebrow">Asset-Details</p><h2 id="drawer-title">Asset hinzufügen</h2></div>
+      <button class="btn ghost icon-btn" type="button" data-close aria-label="Schließen" data-icon="x"></button>
+    </div>
+    <div class="drawer-body">
+      <label class="file-input" id="file-input">
+        <input type="file" id="file" multiple accept="image/*,video/mp4" />
+        <img class="file-preview" id="file-preview" alt="" hidden />
+        <span id="file-copy"><span data-icon="upload" style="display:inline-grid;width:40px;height:40px;place-items:center;border-radius:var(--radius-element);background:var(--color-background-surface);margin-bottom:var(--spacing-2)"></span><br /><strong>Assets auswählen</strong><br /><span class="supporting">Mehrere Bilder oder MP4 hierher ziehen · max. 20 MB</span></span>
+      </label>
+      <div class="queue" id="queue" hidden></div>
+      <button class="btn" type="button" id="replace-file" hidden>Datei ersetzen</button>
+      <label class="field" id="name-field"><span class="field-label">Name</span><input class="input" id="a-name" /></label>
+      <label class="field"><span class="field-label">Alt-Text</span><input class="input" id="a-alt" placeholder="Markenauftritt auf einem Transporter" /></label>
+      <div class="field"><span class="field-label" id="a-tags-label">Tags</span><button class="combobox-trigger" type="button" id="a-tags" aria-labelledby="a-tags-label"></button></div>
+      <div class="field"><span class="field-label" id="a-projects-label">Projekte</span><button class="combobox-trigger" type="button" id="a-projects" aria-labelledby="a-projects-label"></button></div>
+      <label class="switch-row"><span><span class="field-label">Veröffentlicht</span><br /><span class="supporting">Neue Uploads starten archiviert.</span></span><input class="switch" id="a-published" type="checkbox" /></label>
+    </div>
+    <div class="drawer-foot"><button class="btn ghost" type="button" data-close>Abbrechen</button><button class="btn primary" type="submit" id="asset-save">Asset speichern</button></div>
+  </form>
+</dialog>
+
+<!-- Alert dialog -->
+<dialog class="dialog" id="alert" role="alertdialog" aria-labelledby="alert-title" aria-describedby="alert-desc">
+  <form method="dialog" class="dialog-inner">
+    <div><h2 id="alert-title"></h2><p class="muted" id="alert-desc" style="margin:var(--spacing-2) 0 0"></p></div>
+    <div class="dialog-actions"><button class="btn" value="cancel" autofocus>Abbrechen</button><button class="btn destructive" value="ok" id="alert-ok">Endgültig löschen</button></div>
+  </form>
+</dialog>
+
+<!-- Tags dialog -->
+<dialog class="dialog" id="tags-dialog" aria-labelledby="tags-title">
+  <form method="dialog" class="dialog-inner">
+    <div class="dialog-head"><h2 id="tags-title">Tags verwalten</h2><button class="btn ghost icon-btn sm" value="close" aria-label="Schließen" data-icon="x"></button></div>
+    <div id="tags-list" style="display:grid;gap:var(--spacing-1)"></div>
+    <div style="display:flex;gap:var(--spacing-2)"><input class="input" id="new-tag" placeholder="Neuer Tag" style="min-height:var(--size-element-md)" /><button class="btn" type="button" id="add-tag">Hinzufügen</button></div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="proto-note">Prototyp · Dummy-Daten · nichts wird gespeichert</div>
+
+<script>
+const ICONS = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  dots: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+  grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
+  'arrow-left': '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+  external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  logout: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>',
+  photo: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  store: '<path d="M3 9l2-5h14l2 5M3 9h18v11H3zM9 20v-6h6v6"/>',
+  sidebar: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
+  swap: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+  type: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+  expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  play: '<path d="M7 4v16l13-8z"/>',
+  check: '<path d="m5 12 5 5L20 7"/>'
+};
+const icon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+document.querySelectorAll('[data-icon]').forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
+
+/* Dummy data */
+const IMG = (f) => `../../cms/seed/images/${f}`;
+const tags = [
+  { id: 't1', name: 'Branding / Identity' }, { id: 't2', name: 'Web' }, { id: 't3', name: 'Graphic' },
+  { id: 't4', name: 'Kampagne' }, { id: 't5', name: 'Space' }, { id: 't6', name: 'Merch' }, { id: 't7', name: 'Moods für Mockups' }
+];
+let projects = [
+  { id: 'p1', title: "Nature's Calling", client: 'Branding', desc: "Branding for Berlin's no. 1 Winery", published: true, thumb: 'a4' },
+  { id: 'p2', title: 'Adidas SW 2025', client: 'Comission', desc: 'Seasonal campaign system across retail and social.', published: true, thumb: '' },
+  { id: 'p3', title: 'Stone Techno Festival', client: 'Culture and fashion', desc: 'Identity, signage and merch for the festival weekend.', published: true, thumb: 'a17' },
+  { id: 'p4', title: 'Amelie Lens Exhale', client: 'Platforms and experiences', desc: 'Label platform and release artwork.', published: false, thumb: '' }
+];
+let assets = [
+  ['a1', 'branding-identity-kagel-abholung-transporter.jpg', ['t1'], ['p1'], true],
+  ['a2', 'branding-identity-screenshot-2026-06-30-121634.jpg', ['t1'], ['p1'], true],
+  ['a3', 'branding-identity-screenshot-2026-06-30-121703.jpg', ['t1'], ['p2'], true],
+  ['a4', 'graphic-nc-sticker-overview.jpg', ['t3', 't1'], ['p1'], true],
+  ['a5', 'web-sez-thumb.jpg', ['t2'], ['p4'], true],
+  ['a6', 'web-trailer-neu.jpg', ['t2', 't4'], ['p4'], true, 'video'],
+  ['a7', 'web-hkst-thumb.jpg', ['t2'], [], false],
+  ['a8', 'kampagne-trailer-neu-1.jpg', ['t4'], ['p2'], true, 'video'],
+  ['a9', 'kampagne-weltspiele-iphone-story.jpg', ['t4'], ['p2'], true],
+  ['a10', 'kampagne-sez-thumb-infopoint-hoch.jpg', ['t4'], ['p2'], false],
+  ['a11', 'graphic-img-6790.jpg', ['t3'], ['p3'], true],
+  ['a12', 'graphic-screenshot-2026-06-30-142142.jpg', ['t3'], ['p3'], true],
+  ['a13', 'space-credibil-hochformat-1.jpg', ['t5'], ['p3'], true],
+  ['a14', 'space-credibil-querformat-3.jpg', ['t5'], ['p3'], false],
+  ['a15', 'space-designreport-3-web.jpg', ['t5'], [], false],
+  ['a16', 'merch-frame-1686561102.jpg', ['t6'], ['p3'], true],
+  ['a17', 'merch-screenshot-2026-06-30-142448.jpg', ['t6'], ['p3'], true],
+  ['a18', 'moods-for-mockups-image-377.jpg', ['t7'], [], false]
+].map(([id, file, t, p, pub, type], i) => ({
+  id, file, name: file.replace(/\.jpg$/, type === 'video' ? '.mp4' : '.jpg'), type: type || 'image',
+  tags: t, projects: p, published: pub, date: new Date(2026, 9, 28 - i).toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' })
+}));
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tagName = (id) => tags.find((t) => t.id === id)?.name || '';
+const projName = (id) => projects.find((p) => p.id === id)?.title || '';
+const thumbHtml = (a) => `<span class="thumb"><img src="${IMG(a.file)}" alt="" loading="lazy" />${a.type === 'video' ? `<span class="play">${icon('play')}</span>` : ''}</span>`;
+
+/* Toast */
+function toast(msg, action) {
+  const el = document.createElement('div');
+  el.className = 'toast'; el.setAttribute('role', 'status');
+  el.innerHTML = `<span>${esc(msg)}</span>`;
+  if (action) { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = action.label; b.onclick = () => { action.run(); el.remove(); }; el.append(b); }
+  $('#toasts').append(el);
+  setTimeout(() => el.remove(), 4200);
+}
+
+/* Navigation */
+let view = 'library';
+function go(next, opts = {}) {
+  closePopover();
+  view = next;
+  $$('[data-content]').forEach((s) => (s.hidden = s.dataset.content !== next));
+  const navKey = next === 'editor' ? 'projects' : next;
+  $$('.nav-item[data-view]').forEach((b) => { if (b.dataset.view === navKey) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (!opts.keepScroll) window.scrollTo(0, 0);
+  render();
+}
+$$('.nav-item[data-view]').forEach((b) => b.addEventListener('click', () => go(b.dataset.view)));
+$('#collapse').addEventListener('click', (e) => {
+  const c = $('#shell').classList.toggle('collapsed');
+  e.currentTarget.setAttribute('aria-expanded', String(!c));
+  e.currentTarget.setAttribute('aria-label', c ? 'Navigation ausklappen' : 'Navigation einklappen');
+});
+
+/* Popover infrastructure */
+let pop = null;
+function openPopover(anchor, build, { width } = {}) {
+  closePopover();
+  const el = document.createElement('div');
+  el.className = 'popover';
+  if (width) el.style.width = width + 'px';
+  document.body.append(el);
+  pop = { el, anchor };
+  anchor.setAttribute('aria-expanded', 'true');
+  build(el);
+  const r = anchor.getBoundingClientRect();
+  const w = el.offsetWidth, h = el.offsetHeight;
+  let left = Math.min(r.left, innerWidth - w - 12), top = r.bottom + 6;
+  if (top + h > innerHeight - 12) top = Math.max(12, r.top - h - 6);
+  el.style.left = Math.max(12, left) + 'px'; el.style.top = top + 'px';
+  return el;
+}
+function closePopover(restore) {
+  if (!pop) return;
+  const { el, anchor } = pop; pop = null;
+  el.remove(); anchor.setAttribute('aria-expanded', 'false');
+  if (restore && anchor.isConnected) anchor.focus();
+}
+document.addEventListener('pointerdown', (e) => { if (pop && !pop.el.contains(e.target) && !pop.anchor.contains(e.target)) closePopover(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pop) { e.preventDefault(); closePopover(true); } });
+addEventListener('scroll', () => { if (pop && !pop.el.querySelector('.ms-search')) closePopover(); }, true);
+
+/* DropdownMenu with roving focus */
+function openMenu(anchor, items) {
+  const el = openPopover(anchor, (p) => {
+    p.setAttribute('role', 'menu');
+    items.forEach((it) => {
+      if (it === '-') { p.insertAdjacentHTML('beforeend', '<div class="menu-divider" role="separator"></div>'); return; }
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'menu-item' + (it.danger ? ' danger' : ''); b.setAttribute('role', 'menuitem'); b.tabIndex = -1;
+      b.innerHTML = icon(it.icon) + esc(it.label);
+      b.onclick = () => { closePopover(!it.keepFocusAway); it.run(); };
+      p.append(b);
+    });
+  }, { width: 200 });
+  const btns = $$('.menu-item', el);
+  btns[0]?.focus();
+  el.addEventListener('keydown', (e) => {
+    const i = btns.indexOf(document.activeElement);
+    const k = { ArrowDown: (i + 1) % btns.length, ArrowUp: (i - 1 + btns.length) % btns.length, Home: 0, End: btns.length - 1 }[e.key];
+    if (k !== undefined) { e.preventDefault(); btns[k].focus(); }
+    if (e.key === 'Tab') closePopover();
+  });
+}
+
+/* MultiSelector: options with on / off / mixed state, optional search and clear item */
+function openMultiSelect(anchor, { title, options, state, toggle, clearLabel, onClear, searchable = true, onCreate }) {
+  const el = openPopover(anchor, (p) => {
+    p.innerHTML = `${searchable ? `<label class="ms-search">${icon('search')}<span class="sr-only">Suchen</span><input type="text" placeholder="Suchen…" /></label>` : ''}${title ? `<div class="ms-title">${esc(title)}</div>` : ''}<div class="ms-list" role="listbox" aria-multiselectable="true"></div>`;
+  }, { width: 260 });
+  const list = $('.ms-list', el), input = $('input', el);
+  const draw = () => {
+    const q = (input?.value || '').toLowerCase();
+    const shown = options().filter((o) => o.label.toLowerCase().includes(q));
+    list.innerHTML = '';
+    if (clearLabel) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'menu-item'; b.innerHTML = `<span style="width:16px"></span>${esc(clearLabel)}`;
+      b.onclick = () => { onClear(); draw(); }; list.append(b, Object.assign(document.createElement('div'), { className: 'menu-divider' }));
+    }
+    shown.forEach((o) => {
+      const s = state(o.id);
+      const row = document.createElement('label'); row.className = 'menu-item'; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', String(s === 'on'));
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'checkbox'; cb.checked = s === 'on'; cb.indeterminate = s === 'mixed';
+      cb.onchange = () => { toggle(o.id, s !== 'on'); draw(); list.querySelector(`[data-id="${o.id}"] input`)?.focus(); };
+      row.dataset.id = o.id; row.append(cb, document.createTextNode(o.label)); list.append(row);
+    });
+    if (!shown.length) {
+      list.insertAdjacentHTML('beforeend', `<div class="ms-empty">Keine Treffer${onCreate && q ? '' : '.'}</div>`);
+      if (onCreate && q) { const b = document.createElement('button'); b.type = 'button'; b.className = 'menu-item'; b.innerHTML = icon('plus') + `„${esc(input.value)}“ anlegen`; b.onclick = () => { onCreate(input.value); input.value = ''; draw(); }; list.append(b); }
+    }
+  };
+  draw();
+  input ? input.focus() : list.querySelector('input')?.focus();
+  input?.addEventListener('input', draw);
+  el.addEventListener('keydown', (e) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+    const items = $$('.menu-item input, button.menu-item', list);
+    const i = items.indexOf(document.activeElement);
+    e.preventDefault();
+    (items[e.key === 'ArrowDown' ? Math.min(i + 1, items.length - 1) : Math.max(i - 1, -1)] || input)?.focus();
+  });
+}
+
+/* ---------- Alle Assets ---------- */
+const lib = { q: '', tags: new Set(), selected: new Set(), anchor: null };
+const visibleAssets = () => assets.filter((a) =>
+  a.name.toLowerCase().includes(lib.q) && [...lib.tags].every((t) => a.tags.includes(t)));
+
+function renderLibrary() {
+  const rows = visibleAssets();
+  $('#asset-count').textContent = `${assets.length} Assets`;
+  $('#asset-foot').textContent = `${rows.length} von ${assets.length} Einträgen`;
+  $('#asset-empty').hidden = rows.length > 0;
+  $('#asset-body').innerHTML = rows.map((a) => {
+    const sel = lib.selected.has(a.id);
+    return `<tr data-id="${a.id}" class="${sel ? 'is-selected' : ''}">
+      <td><input class="checkbox row-check" type="checkbox" ${sel ? 'checked' : ''} aria-label="${esc(a.name)} auswählen" /></td>
+      <td>${thumbHtml(a)}</td>
+      <td class="name-cell"><button class="link-btn" type="button" data-edit title="${esc(a.name)}">${esc(a.name)}</button><div class="supporting">${a.type === 'video' ? 'MP4-Video' : 'Bild'}</div></td>
+      <td><button class="cell-btn" type="button" data-cell="tags" aria-haspopup="listbox" aria-expanded="false">${a.tags.length ? a.tags.map((t) => `<span class="token">${esc(tagName(t))}</span>`).join('') : '<span class="placeholder">Tags hinzufügen</span>'}</button></td>
+      <td><button class="cell-btn" type="button" data-cell="projects" aria-haspopup="listbox" aria-expanded="false">${a.projects.length ? a.projects.map((p) => esc(projName(p))).join(', ') : '<span class="placeholder">Kein Projekt</span>'}</button></td>
+      <td><button class="cell-btn" type="button" data-cell="status" aria-haspopup="listbox" aria-expanded="false" style="width:auto"><span class="badge ${a.published ? 'live' : 'off'}">${a.published ? 'Veröffentlicht' : 'Archiviert'}</span></button></td>
+      <td class="muted" style="white-space:nowrap">${a.date}</td>
+      <td class="col-action"><button class="btn ghost icon-btn sm" type="button" data-more aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen für ${esc(a.name)}">${icon('dots')}</button></td>
+    </tr>`;
+  }).join('');
+  const visSel = rows.filter((a) => lib.selected.has(a.id)).length;
+  const all = $('#select-all');
+  all.checked = rows.length > 0 && visSel === rows.length; all.indeterminate = visSel > 0 && visSel < rows.length;
+  const n = lib.selected.size;
+  $('#selection-bar').classList.toggle('open', n > 0);
+  $('#selection-bar').toggleAttribute('inert', n === 0);
+  $('#selection-count').textContent = `${n} ausgewählt`;
+  $('#tag-filter-count').hidden = !lib.tags.size; $('#tag-filter-count').textContent = lib.tags.size;
+}
+
+/* targets for inline edit: whole selection when the row is selected */
+const targetsFor = (id) => (lib.selected.has(id) && lib.selected.size > 1 ? assets.filter((a) => lib.selected.has(a.id)) : assets.filter((a) => a.id === id));
+const relState = (list, key, val) => { const n = list.filter((a) => a[key].includes(val)).length; return n === 0 ? 'off' : n === list.length ? 'on' : 'mixed'; };
+
+$('#asset-body').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr'); if (!tr) return;
+  const id = tr.dataset.id;
+  const check = e.target.closest('.row-check');
+  if (check) {
+    const rows = visibleAssets().map((a) => a.id);
+    if (e.shiftKey && lib.anchor && rows.includes(lib.anchor)) {
+      const [s, t] = [rows.indexOf(lib.anchor), rows.indexOf(id)].sort((x, y) => x - y);
+      rows.slice(s, t + 1).forEach((r) => (check.checked ? lib.selected.add(r) : lib.selected.delete(r)));
+    } else check.checked ? lib.selected.add(id) : lib.selected.delete(id);
+    lib.anchor = id; renderLibrary(); $(`tr[data-id="${id}"] .row-check`)?.focus(); return;
+  }
+  if (e.target.closest('[data-edit]')) { openAssetDrawer(id, e.target.closest('[data-edit]')); return; }
+  const more = e.target.closest('[data-more]');
+  if (more) {
+    openMenu(more, [
+      { label: 'Bearbeiten', icon: 'edit', run: () => openAssetDrawer(id, more) },
+      '-',
+      { label: 'Löschen', icon: 'trash', danger: true, run: () => confirmDelete([id]) }
+    ]);
+    return;
+  }
+  const cell = e.target.closest('[data-cell]');
+  if (!cell) return;
+  const targets = targetsFor(id);
+  const suffix = targets.length > 1 ? ` · ${targets.length} Assets` : '';
+  const done = () => { renderLibrary(); };
+  if (cell.dataset.cell === 'tags') {
+    openMultiSelect(cell, {
+      title: 'Tags' + suffix, options: () => tags.map((t) => ({ id: t.id, label: t.name })),
+      state: (t) => relState(targets, 'tags', t),
+      toggle: (t, on) => { targets.forEach((a) => { a.tags = a.tags.filter((x) => x !== t); if (on) a.tags.push(t); }); done(); reanchor(cell, id, 'tags'); },
+      onCreate: (name) => { const t = { id: 't' + Date.now(), name }; tags.push(t); targets.forEach((a) => a.tags.push(t.id)); done(); reanchor(cell, id, 'tags'); }
+    });
+  } else if (cell.dataset.cell === 'projects') {
+    openMultiSelect(cell, {
+      title: 'Projekte' + suffix, options: () => projects.map((p) => ({ id: p.id, label: p.title })),
+      state: (p) => relState(targets, 'projects', p),
+      toggle: (p, on) => { targets.forEach((a) => { a.projects = a.projects.filter((x) => x !== p); if (on) a.projects.push(p); }); done(); reanchor(cell, id, 'projects'); },
+      clearLabel: 'Kein Projekt', onClear: () => { targets.forEach((a) => (a.projects = [])); done(); reanchor(cell, id, 'projects'); }
+    });
+  } else {
+    openMenu(cell, [
+      { label: 'Veröffentlicht' + suffix, icon: 'check', run: () => { targets.forEach((a) => (a.published = true)); done(); toast(`${targets.length} Asset${targets.length > 1 ? 's' : ''} veröffentlicht`); } },
+      { label: 'Archiviert' + suffix, icon: 'x', run: () => { targets.forEach((a) => (a.published = false)); done(); toast(`${targets.length} Asset${targets.length > 1 ? 's' : ''} archiviert`); } }
+    ]);
+  }
+});
+/* keep the open popover attached to the re-rendered cell */
+function reanchor(_old, id, key) { const fresh = $(`tr[data-id="${id}"] [data-cell="${key}"]`); if (pop && fresh) { pop.anchor = fresh; fresh.setAttribute('aria-expanded', 'true'); } }
+
+$('#select-all').addEventListener('change', (e) => { visibleAssets().forEach((a) => (e.target.checked ? lib.selected.add(a.id) : lib.selected.delete(a.id))); renderLibrary(); });
+$('#search').addEventListener('input', (e) => { lib.q = e.target.value.trim().toLowerCase(); renderLibrary(); });
+$('#tag-filter').addEventListener('click', (e) => openMultiSelect(e.currentTarget, {
+  title: 'Nach Tags filtern (alle müssen passen)', options: () => tags.map((t) => ({ id: t.id, label: t.name })),
+  state: (t) => (lib.tags.has(t) ? 'on' : 'off'), toggle: (t, on) => { on ? lib.tags.add(t) : lib.tags.delete(t); renderLibrary(); },
+  clearLabel: 'Filter zurücksetzen', onClear: () => { lib.tags.clear(); renderLibrary(); }
+}));
+$('#reset-filters').addEventListener('click', () => { lib.q = ''; $('#search').value = ''; lib.tags.clear(); renderLibrary(); });
+$('#clear-selection').addEventListener('click', () => { lib.selected.clear(); renderLibrary(); $('#select-all').focus(); });
+$('#delete-selection').addEventListener('click', () => confirmDelete([...lib.selected]));
+
+/* AlertDialog */
+function confirmDelete(ids) {
+  const d = $('#alert');
+  const outside = ids.filter((id) => !visibleAssets().some((a) => a.id === id)).length;
+  $('#alert-title').textContent = ids.length > 1 ? `${ids.length} Assets löschen?` : 'Asset löschen?';
+  $('#alert-desc').textContent = `Die Dateien und ihre Projektzuordnungen werden entfernt. Das kann nicht rückgängig gemacht werden.${outside ? ` ${outside} davon liegen außerhalb des aktuellen Filters.` : ''}`;
+  d.returnValue = ''; d.showModal();
+  d.addEventListener('close', function once() {
+    d.removeEventListener('close', once);
+    if (d.returnValue !== 'ok') return;
+    const removed = assets.filter((a) => ids.includes(a.id));
+    assets = assets.filter((a) => !ids.includes(a.id));
+    ids.forEach((id) => lib.selected.delete(id));
+    renderLibrary();
+    toast(`${removed.length} Asset${removed.length > 1 ? 's' : ''} gelöscht`, { label: 'Rückgängig', run: () => { assets = [...assets, ...removed].sort((x, y) => +x.id.slice(1) - +y.id.slice(1)); renderLibrary(); } });
+  });
+}
+
+/* Drawer */
+const drawer = $('#asset-drawer');
+let draft = null, drawerReturn = null, staged = [];
+function openAssetDrawer(id, from) {
+  drawerReturn = from || document.activeElement;
+  const a = assets.find((x) => x.id === id);
+  draft = a ? { ...a, tags: [...a.tags], projects: [...a.projects] } : { id: null, tags: [], projects: [], published: false, name: '' };
+  staged = [];
+  $('#drawer-title').textContent = a ? 'Asset bearbeiten' : 'Asset hinzufügen';
+  $('#file-preview').hidden = !a; if (a) $('#file-preview').src = IMG(a.file);
+  $('#file-copy').hidden = !!a; $('#replace-file').hidden = !a; $('#file-input').hidden = false;
+  $('#queue').hidden = true; $('#queue').innerHTML = '';
+  $('#name-field').hidden = !a; $('#a-name').value = a ? a.name : ''; $('#a-alt').value = '';
+  $('#a-published').checked = draft.published;
+  $('#asset-save').textContent = a ? 'Asset speichern' : 'Hochladen';
+  drawTriggers();
+  drawer.classList.remove('closing'); drawer.showModal();
+  (a ? $('#a-name') : $('#file-input')).focus();
+}
+function closeDrawer() {
+  closePopover();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { drawer.close(); return; }
+  drawer.classList.add('closing');
+  drawer.addEventListener('animationend', () => { drawer.close(); drawer.classList.remove('closing'); }, { once: true });
+}
+drawer.addEventListener('close', () => drawerReturn?.isConnected && drawerReturn.focus());
+drawer.addEventListener('cancel', (e) => { e.preventDefault(); if (pop) closePopover(true); else closeDrawer(); });
+$$('[data-close]', drawer).forEach((b) => b.addEventListener('click', closeDrawer));
+drawer.addEventListener('pointerdown', (e) => { if (e.target === drawer) closeDrawer(); });
+function drawTriggers() {
+  $('#a-tags').innerHTML = `<span class="tokens">${draft.tags.length ? draft.tags.map((t) => `<span class="token">${esc(tagName(t))}</span>`).join('') : '<span class="muted">Tags wählen</span>'}</span>${icon('chevron')}`;
+  $('#a-projects').innerHTML = `<span class="tokens">${draft.projects.length ? draft.projects.map((p) => `<span class="token">${esc(projName(p))}</span>`).join('') : '<span class="muted">Kein Projekt</span>'}</span>${icon('chevron')}`;
+}
+$('#a-tags').addEventListener('click', (e) => openMultiSelect(e.currentTarget, {
+  options: () => tags.map((t) => ({ id: t.id, label: t.name })), state: (t) => (draft.tags.includes(t) ? 'on' : 'off'),
+  toggle: (t, on) => { draft.tags = draft.tags.filter((x) => x !== t); if (on) draft.tags.push(t); drawTriggers(); }
+}));
+$('#a-projects').addEventListener('click', (e) => openMultiSelect(e.currentTarget, {
+  options: () => projects.map((p) => ({ id: p.id, label: p.title })), state: (p) => (draft.projects.includes(p) ? 'on' : 'off'),
+  toggle: (p, on) => { draft.projects = draft.projects.filter((x) => x !== p); if (on) draft.projects.push(p); drawTriggers(); },
+  clearLabel: 'Kein Projekt', onClear: () => { draft.projects = []; drawTriggers(); }
+}));
+const fi = $('#file-input');
+['dragenter', 'dragover'].forEach((t) => fi.addEventListener(t, (e) => { e.preventDefault(); fi.classList.add('drag'); }));
+['dragleave', 'drop'].forEach((t) => fi.addEventListener(t, (e) => { e.preventDefault(); fi.classList.remove('drag'); }));
+fi.addEventListener('drop', (e) => stage([...e.dataTransfer.files]));
+fi.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
+fi.tabIndex = 0;
+$('#file').addEventListener('change', (e) => stage([...e.target.files]));
+$('#replace-file').addEventListener('click', () => $('#file').click());
+function stage(files) {
+  if (!files.length) return;
+  staged = files.slice(0, draft.id ? 1 : 20);
+  const first = staged[0];
+  if (first.type.startsWith('image/')) { $('#file-preview').src = URL.createObjectURL(first); $('#file-preview').hidden = false; $('#file-copy').hidden = true; }
+  if (!draft.id) {
+    $('#queue').hidden = false;
+    $('#queue').innerHTML = staged.map((f, i) => `<div class="queue-item" data-i="${i}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name)}</span><span class="muted">${(f.size / 1048576).toFixed(1)} MB</span><div class="progress"><span></span></div></div>`).join('');
+    $('#asset-save').textContent = `${staged.length} hochladen`;
+  } else toast('Neue Datei vorgemerkt – wird beim Speichern ersetzt');
+}
+$('#asset-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  draft.published = $('#a-published').checked;
+  if (draft.id) {
+    Object.assign(assets.find((a) => a.id === draft.id), { name: $('#a-name').value || draft.name, tags: draft.tags, projects: draft.projects, published: draft.published });
+    closeDrawer(); renderLibrary(); toast('Asset gespeichert'); return;
+  }
+  if (!staged.length) { toast('Wähle zuerst mindestens eine Datei aus'); fi.focus(); return; }
+  $('#asset-save').disabled = true;
+  for (const [i, f] of staged.entries()) {
+    const bar = $(`.queue-item[data-i="${i}"] .progress span`);
+    for (let p = 20; p <= 100; p += 20) { bar.style.width = p + '%'; await new Promise((r) => setTimeout(r, 90)); }
+    const pool = assets.length ? assets : [{ file: 'web-sez-thumb.jpg' }];
+    assets.unshift({ id: 'a' + (Date.now() + i), file: pool[i % pool.length].file, name: f.name, type: f.type === 'video/mp4' ? 'video' : 'image', tags: [...draft.tags], projects: [...draft.projects], published: draft.published, date: new Date().toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' }) });
+  }
+  $('#asset-save').disabled = false;
+  closeDrawer(); renderLibrary(); toast(`${staged.length} Asset${staged.length > 1 ? 's' : ''} hochgeladen`);
+});
+$('#add-asset').addEventListener('click', (e) => openAssetDrawer(null, e.currentTarget));
+
+/* Tags dialog */
+function drawTagList() {
+  $('#tags-list').innerHTML = tags.map((t) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:0 4px 0 12px;border-radius:var(--radius-inner);background:var(--color-background-muted)"><span>${esc(t.name)}</span><span class="supporting" style="margin-left:auto">${assets.filter((a) => a.tags.includes(t.id)).length} Assets</span><button class="btn ghost icon-btn sm" type="button" data-del-tag="${t.id}" aria-label="${esc(t.name)} löschen">${icon('trash')}</button></div>`).join('');
+}
+$('#manage-tags').addEventListener('click', () => { drawTagList(); $('#tags-dialog').showModal(); });
+$('#tags-list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-del-tag]'); if (!b) return;
+  const id = b.dataset.delTag; const i = tags.findIndex((t) => t.id === id); const [t] = tags.splice(i, 1);
+  assets.forEach((a) => (a.tags = a.tags.filter((x) => x !== id))); lib.tags.delete(id);
+  drawTagList(); renderLibrary(); toast(`Tag „${t.name}“ gelöscht`);
+});
+$('#add-tag').addEventListener('click', () => { const v = $('#new-tag').value.trim(); if (!v) return; tags.push({ id: 't' + Date.now(), name: v }); $('#new-tag').value = ''; drawTagList(); });
+$('#new-tag').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#add-tag').click(); } });
+
+/* ---------- Projekte ---------- */
+function renderProjects() {
+  $('#project-foot').textContent = `${projects.length} Einträge`;
+  $('#project-body').innerHTML = projects.map((p) => `<tr data-id="${p.id}">
+    <td><button class="grip" type="button" aria-label="${esc(p.title)} verschieben">${icon('grip')}</button></td>
+    <td><button class="link-btn" type="button" data-open>${esc(p.title)}</button></td>
+    <td class="muted">${esc(p.client)}</td>
+    <td class="desc-cell">${esc(p.desc)}</td>
+    <td class="muted">${assets.filter((a) => a.projects.includes(p.id)).length}</td>
+    <td><span class="badge ${p.published ? 'live' : 'off'}">${p.published ? 'Veröffentlicht' : 'Entwurf'}</span></td>
+    <td class="col-action"><button class="btn ghost icon-btn sm" type="button" data-more aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen für ${esc(p.title)}">${icon('dots')}</button></td>
+  </tr>`).join('');
+}
+$('#project-body').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr'); if (!tr) return; const id = tr.dataset.id;
+  if (e.target.closest('[data-open]')) openEditor(id);
+  const more = e.target.closest('[data-more]');
+  if (more) openMenu(more, [
+    { label: 'Bearbeiten', icon: 'edit', run: () => openEditor(id) },
+    '-',
+    { label: 'Löschen', icon: 'trash', danger: true, run: () => {
+      const p = projects.find((x) => x.id === id), d = $('#alert');
+      $('#alert-title').textContent = `„${p.title}“ löschen?`;
+      $('#alert-desc').textContent = 'Assets bleiben in der Bibliothek erhalten; nur die Zuordnungen werden entfernt.';
+      d.returnValue = ''; d.showModal();
+      d.addEventListener('close', function once() { d.removeEventListener('close', once); if (d.returnValue !== 'ok') return; projects = projects.filter((x) => x.id !== id); assets.forEach((a) => (a.projects = a.projects.filter((x) => x !== id))); renderProjects(); toast('Projekt gelöscht'); });
+    } }
+  ]);
+});
+/* keyboard reorder */
+$('#project-body').addEventListener('keydown', (e) => {
+  const g = e.target.closest('.grip'); if (!g || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  e.preventDefault();
+  const id = g.closest('tr').dataset.id, i = projects.findIndex((p) => p.id === id), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+  if (j < 0 || j >= projects.length) return;
+  [projects[i], projects[j]] = [projects[j], projects[i]];
+  renderProjects(); $(`tr[data-id="${id}"] .grip`).focus();
+  $('#reorder-status').textContent = `${projName(id)} auf Position ${j + 1} von ${projects.length}`;
+});
+/* pointer drag reorder */
+$('#project-body').addEventListener('pointerdown', (e) => {
+  const g = e.target.closest('.grip'); if (!g) return;
+  e.preventDefault(); g.setPointerCapture(e.pointerId);
+  const tr = g.closest('tr'), body = $('#project-body'), startY = e.clientY;
+  const rows = $$('tr', body), h = tr.offsetHeight, from = rows.indexOf(tr);
+  tr.classList.add('dragging');
+  let to = from;
+  const move = (ev) => {
+    const dy = ev.clientY - startY;
+    tr.style.transform = `translateY(${dy}px)`;
+    to = Math.max(0, Math.min(rows.length - 1, from + Math.round(dy / h)));
+    rows.forEach((r, i) => { if (r === tr) return; const shift = from < to && i > from && i <= to ? -h : from > to && i < from && i >= to ? h : 0; r.style.transition = 'transform var(--duration-fast) var(--ease-standard)'; r.style.transform = shift ? `translateY(${shift}px)` : ''; });
+  };
+  const up = () => {
+    g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+    const [p] = projects.splice(from, 1); projects.splice(to, 0, p);
+    renderProjects(); if (to !== from) toast('Reihenfolge gespeichert');
+  };
+  g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+});
+$('#add-project').addEventListener('click', () => openEditor(null));
+
+/* ---------- Projekt-Editor ---------- */
+let edit = null, editorReturn = null;
+function openEditor(id) {
+  editorReturn = { id, scroll: scrollY };
+  const p = projects.find((x) => x.id === id);
+  edit = p ? { ...p } : { id: null, title: '', client: '', desc: '', published: true, thumb: '' };
+  const pa = assets.filter((a) => edit.id && a.projects.includes(edit.id));
+  edit.layout = buildLayout(pa); edit.sel = null;
+  go('editor');
+  $('#editor-title').textContent = p ? p.title : 'Neues Projekt';
+  $('#p-title').value = edit.title; $('#p-client').value = edit.client; $('#p-desc').value = edit.desc; $('#p-published').checked = edit.published;
+  $('#p-thumb').innerHTML = `<option value="">Automatisch (erstes Asset)</option>` + pa.map((a) => `<option value="${a.id}" ${a.id === edit.thumb ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
+  drawThumb(); drawCanvas();
+  $('#editor-title').focus();
+}
+function drawThumb() {
+  const pa = assets.filter((a) => edit.id && a.projects.includes(edit.id) && a.published);
+  const a = assets.find((x) => x.id === $('#p-thumb').value) || pa[0];
+  $('#p-thumb-preview').hidden = !a; if (a) $('#p-thumb-preview').src = IMG(a.file);
+}
+$('#p-thumb').addEventListener('change', drawThumb);
+$('#p-title').addEventListener('input', (e) => ($('#editor-title').textContent = e.target.value || 'Neues Projekt'));
+function buildLayout(list) {
+  const [hero, ...rest] = list; const rows = [];
+  for (let i = 0; i < rest.length; i += 3) rows.push(rest.slice(i, i + 3).map((a, k, arr) => ({ a: a.id, span: 12 / arr.length })));
+  if (!rows.length || rows[rows.length - 1].reduce((s, c) => s + c.span, 0) === 12) rows.push([{ empty: true, span: 12 }]);
+  return { hero: hero?.id || null, rows };
+}
+function drawCanvas() {
+  const L = edit.layout, c = $('#canvas');
+  const tile = (key, inner, span, ratio, empty) => `<button type="button" class="${empty ? 'canvas-empty' : 'canvas-tile'}" data-key="${key}" aria-pressed="${edit.sel === key}" style="grid-column:span ${span};aspect-ratio:${ratio}">${inner}${edit.sel === key ? toolbarHtml(empty) : ''}</button>`;
+  const heroA = assets.find((a) => a.id === L.hero);
+  c.innerHTML = `<div class="canvas-row">${tile('hero', heroA ? `<img src="${IMG(heroA.file)}" alt="Hero: ${esc(heroA.name)}" />` : 'Hero-Platzhalter', 12, '16/7', !heroA)}</div>` +
+    L.rows.map((r, ri) => `<div class="canvas-row">${r.map((cell, ci) => { const a = assets.find((x) => x.id === cell.a); return tile(`${ri}-${ci}`, a ? `<img src="${IMG(a.file)}" alt="${esc(a.name)}" />` : 'Leere Spalte', cell.span, cell.empty ? '12/2' : '4/5', !a); }).join('')}</div>`).join('');
+}
+const toolbarHtml = (empty) => `<span class="tile-toolbar" role="toolbar" aria-label="Werkzeuge">${(empty ? [['plus', 'Asset hinzufügen'], ['type', 'Text hinzufügen']] : [['swap', 'Asset tauschen'], ['expand', 'Zeilenhöhe füllen'], ['trash', 'Aus Layout entfernen']]).map(([i, l]) => `<span class="btn ghost icon-btn sm" role="button" tabindex="0" data-tool="${i}" aria-label="${l}" title="${l}">${icon(i)}</span>`).join('')}</span>`;
+$('#canvas').addEventListener('click', (e) => {
+  const tool = e.target.closest('[data-tool]');
+  if (tool) { e.stopPropagation(); runTool(tool.dataset.tool); return; }
+  const t = e.target.closest('[data-key]'); if (!t) return;
+  edit.sel = edit.sel === t.dataset.key ? null : t.dataset.key; drawCanvas();
+  $(`[data-key="${edit.sel || t.dataset.key}"]`)?.focus();
+});
+$('#canvas').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && edit.sel) { e.stopPropagation(); const k = edit.sel; edit.sel = null; drawCanvas(); $(`[data-key="${k}"]`)?.focus(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.tool) { e.preventDefault(); runTool(e.target.dataset.tool); }
+});
+function runTool(t) {
+  const L = edit.layout, k = edit.sel;
+  if (t === 'trash') { if (k === 'hero') L.hero = null; else { const [ri, ci] = k.split('-').map(Number); L.rows[ri][ci] = { empty: true, span: L.rows[ri][ci].span }; } edit.sel = null; drawCanvas(); toast('Aus dem Layout entfernt – Asset bleibt im Projekt'); return; }
+  toast({ swap: 'Prototyp: öffnet die Asset-Auswahl', plus: 'Prototyp: öffnet die Asset-Auswahl', type: 'Prototyp: öffnet den Texteditor', expand: 'Zuschnitt füllt jetzt die Zeilenhöhe' }[t]);
+}
+$('#layout-auto').addEventListener('click', () => { edit.layout = buildLayout(assets.filter((a) => edit.id && a.projects.includes(edit.id))); edit.sel = null; drawCanvas(); toast('Automatisches Layout wiederhergestellt'); });
+function leaveEditor() { go('projects', { keepScroll: true }); requestAnimationFrame(() => { scrollTo(0, editorReturn.scroll); (editorReturn.id ? $(`#project-body tr[data-id="${editorReturn.id}"] [data-open]`) : $('#add-project'))?.focus(); }); }
+$('#editor-back').addEventListener('click', leaveEditor);
+$('#editor-cancel').addEventListener('click', leaveEditor);
+$('#project-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const data = { title: $('#p-title').value.trim(), client: $('#p-client').value, desc: $('#p-desc').value, published: $('#p-published').checked, thumb: $('#p-thumb').value };
+  if (edit.id) Object.assign(projects.find((p) => p.id === edit.id), data);
+  else { edit.id = 'p' + Date.now(); projects.push({ id: edit.id, ...data }); editorReturn.id = edit.id; }
+  toast('Projekt gespeichert'); leaveEditor();
+});
+
+/* ---------- Portfolio-Export ---------- */
+const exp = { project: '', tags: new Set(), selected: new Set() };
+const exportRows = () => assets.filter((a) => a.type === 'image' && (!exp.project || a.projects.includes(exp.project)) && (!exp.tags.size || a.tags.some((t) => exp.tags.has(t))));
+function renderExport() {
+  const sel = $('#x-project'), cur = exp.project;
+  sel.innerHTML = '<option value="">Alle Projekte</option>' + projects.map((p) => `<option value="${p.id}" ${p.id === cur ? 'selected' : ''}>${esc(p.title)}</option>`).join('');
+  const still = assets.filter((a) => a.type === 'image' && (!exp.project || a.projects.includes(exp.project)));
+  $('#x-tags').innerHTML = tags.map((t) => `<button type="button" class="token-toggle" data-tag="${t.id}" aria-pressed="${exp.tags.has(t.id)}">${esc(t.name)} <span class="muted" style="color:inherit;opacity:.6">${still.filter((a) => a.tags.includes(t.id)).length}</span></button>`).join('');
+  const rows = exportRows();
+  $('#x-body').innerHTML = rows.map((a) => `<tr class="${exp.selected.has(a.id) ? 'is-selected' : ''}"><td><input class="checkbox" type="checkbox" data-id="${a.id}" ${exp.selected.has(a.id) ? 'checked' : ''} aria-label="${esc(a.name)} auswählen" /></td><td>${thumbHtml(a)}</td><td style="font-weight:500">${esc(a.name)}</td><td>${a.tags.map((t) => `<span class="token">${esc(tagName(t))}</span>`).join(' ')}</td><td class="muted">${a.projects.map(projName).join(', ') || '–'}</td><td><span class="badge ${a.published ? 'live' : 'off'}">${a.published ? 'Veröffentlicht' : 'Archiviert'}</span></td></tr>`).join('');
+  $('#x-foot').textContent = `${rows.length} Einträge`;
+  $('#x-summary').textContent = `${exp.selected.size} Bild${exp.selected.size === 1 ? '' : 'er'} ausgewählt`;
+  $('#create-pdf').disabled = !exp.selected.size; $('#x-clear').disabled = !exp.selected.size;
+}
+$('#x-project').addEventListener('change', (e) => { exp.project = e.target.value; const ok = new Set(exportRows().map((a) => a.id)); [...exp.selected].forEach((id) => !assets.find((a) => a.id === id)?.projects.includes(exp.project) && exp.project && exp.selected.delete(id)); renderExport(); });
+$('#x-tags').addEventListener('click', (e) => { const b = e.target.closest('[data-tag]'); if (!b) return; const t = b.dataset.tag; exp.tags.has(t) ? exp.tags.delete(t) : exp.tags.add(t); renderExport(); $(`[data-tag="${t}"]`).focus(); });
+$('#x-body').addEventListener('change', (e) => { const id = e.target.dataset.id; e.target.checked ? exp.selected.add(id) : exp.selected.delete(id); renderExport(); });
+$('#x-select-visible').addEventListener('click', () => { exportRows().forEach((a) => exp.selected.add(a.id)); renderExport(); });
+$('#x-clear').addEventListener('click', () => { exp.selected.clear(); renderExport(); });
+$('#create-pdf').addEventListener('click', () => toast(`Prototyp: PDF mit ${exp.selected.size} Bildern würde jetzt im Druckdialog öffnen`));
+
+/* Studio */
+$('#studio-form').addEventListener('submit', (e) => { e.preventDefault(); toast('Informationen gespeichert'); });
+
+function render() {
+  if (view === 'library') renderLibrary();
+  if (view === 'projects') renderProjects();
+  if (view === 'export') renderExport();
+}
+render();
+</script>
+</body>
+</html>

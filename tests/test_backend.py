@@ -324,6 +324,13 @@ class BackendIntegrationTests(unittest.TestCase):
         project['published'] = False
         self.request('POST', '/api/projects', project)
         self.assertNotIn(project['id'], [p['id'] for p in json.loads(self.request('GET', '/api/public')[2])['projects']])
+        self.assertEqual(self.request('POST', '/api/projects', {'title': 'Brand new project'})[0], 200)
+        admin_projects = json.loads(self.request('GET', '/api/admin/bootstrap')[2])['projects']
+        self.assertEqual(next(p for p in admin_projects if p['title'] == 'Brand new project')['published'], 0)
+        project['published'] = True
+        self.request('POST', '/api/projects', project)
+        self.assertEqual(self.request('POST', '/api/projects', {k: v for k, v in project.items() if k != 'published'})[0], 200)
+        self.assertIn(project['id'], [p['id'] for p in json.loads(self.request('GET', '/api/public')[2])['projects']])
         self.assertEqual(self.request('POST', '/api/logout')[0], 200)
 
     def test_upload_image_assignment_archive_and_delete(self):
@@ -338,14 +345,14 @@ class BackendIntegrationTests(unittest.TestCase):
         status, _, body = self.request('POST', '/api/images', payload, f'multipart/form-data; boundary={boundary}')
         self.assertEqual(status, 201)
         image_id = json.loads(body)['image']
-        self.assertNotIn(image_id, [i['id'] for i in json.loads(self.request('GET', '/api/public')[2])['images']])
-        image = next(i for i in json.loads(self.request('GET', '/api/admin/bootstrap')[2])['images'] if i['id'] == image_id)
-        self.assertFalse(image['published'])
-        self.assertTrue(image['archived'])
-        self.assertEqual(image['project_ids'], [project_id])
-        image.update(published=True, archived=False)
-        self.assertEqual(self.request('PUT', f'/api/images/{image_id}', image)[0], 200)
         self.assertIn(image_id, [i['id'] for i in json.loads(self.request('GET', '/api/public')[2])['images']])
+        image = next(i for i in json.loads(self.request('GET', '/api/admin/bootstrap')[2])['images'] if i['id'] == image_id)
+        self.assertTrue(image['published'])
+        self.assertFalse(image['archived'])
+        self.assertEqual(image['project_ids'], [project_id])
+        image.update(published=False, archived=True)
+        self.assertEqual(self.request('PUT', f'/api/images/{image_id}', image)[0], 200)
+        self.assertNotIn(image_id, [i['id'] for i in json.loads(self.request('GET', '/api/public')[2])['images']])
         self.assertEqual(self.request('GET', image['url'])[2], png)
         image.update(archived=True, tag_names='Test tag', project_ids=[project_id, public['projects'][1]['id']])
         self.assertEqual(self.request('PUT', f'/api/images/{image_id}', image)[0], 200)
@@ -363,6 +370,7 @@ class BackendIntegrationTests(unittest.TestCase):
         boundary = 'mp4-test'
         payload = (f'--{boundary}\r\nContent-Disposition: form-data; name="project_ids"\r\n\r\n{json.dumps([project["id"]])}\r\n'
                    f'--{boundary}\r\nContent-Disposition: form-data; name="aspect_ratio"\r\n\r\n1.7777777778\r\n'
+                   f'--{boundary}\r\nContent-Disposition: form-data; name="published"\r\n\r\nfalse\r\n'
                    f'--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="clip.mp4"\r\nContent-Type: video/mp4\r\n\r\n').encode()
         payload += video + f'\r\n--{boundary}--\r\n'.encode()
         status, _, body = self.request('POST', '/api/images', payload, f'multipart/form-data; boundary={boundary}')

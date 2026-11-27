@@ -55,7 +55,7 @@ function mount() {
     location: { hostname: '127.0.0.1' },
     URL: { createObjectURL: file => `blob:${file.name}`, revokeObjectURL() {} },
     FormData: class { constructor() { this.fields = new Map(); } append(key, value) { this.fields.set(key, value); } get(key) { return this.fields.get(key); } },
-    setTimeout: () => 0, clearTimeout() {},
+    setTimeout: () => 0, clearTimeout() {}, innerWidth: 1280, innerHeight: 800,
   });
   vm.runInContext(fs.readFileSync(new URL('../cms/admin/admin.js', import.meta.url), 'utf8').replace(/^import .*;\n/, ''), context);
   vm.runInContext(`state.data = {
@@ -66,10 +66,10 @@ function mount() {
   return { context, elements, calls, document, Element, run: code => vm.runInContext(code, context) };
 }
 
-test('new and archived images open unpublished; existing published images stay checked', () => {
+test('new images open published, archived images unpublished and existing published images stay checked', () => {
   const { elements, run } = mount();
   run('openImage()');
-  assert.equal(elements.get('#image-published').checked, false);
+  assert.equal(elements.get('#image-published').checked, true);
   assert.equal(elements.get('#image-project-id').value, '');
   run('openImage(state.data.images[0])');
   assert.equal(elements.get('#image-published').checked, true);
@@ -666,20 +666,56 @@ test('toolbar pointer and keyboard actions do not initiate image dragging or mov
   assert.equal(run('JSON.stringify(layoutEditor.placements)'),before);
 });
 
-test('inline multi-edit targets the selection and sends only changed tag relations', async () => {
+test('tag and project cells share the relation dropdown, target the selection and save each toggle at once', async () => {
   const { run, elements, calls } = mount();
   run(`state.data.tags = [{id:'shared',name:'Shared'},{id:'alpha-only',name:'Alpha'}];
     state.data.images[0].tag_ids=['alpha-only'];
-    state.data.images.push({...state.data.images[0],id:'second',tag_ids:['shared']});
-    state.librarySelected = new Set(['image','second']); refresh = async () => {};`);
+    state.data.images.push({...state.data.images[0],id:'second',tag_ids:['shared'],project_ids:['beta']});
+    state.librarySelected = new Set(['image','second']);`);
   const body = elements.get('#image-table-body');
-  const trigger = {dataset:{imageId:'image',inlineField:'tag_ids'}};
-  await body.listeners.click({target:{closest:selector=>selector==='[data-inline-field]'?trigger:null}});
-  assert.equal(run("state.inlineEdit.mixed.has('shared')"), true);
-  body.listeners.change({target:{matches:()=>false,closest:selector=>selector==='[data-inline-relation]'?{dataset:{inlineRelation:'shared'},checked:true}:null}});
-  await body.listeners.click({target:{closest:selector=>selector==='[data-inline-save]'?{}:null}});
-  const payload=JSON.parse(calls.find(call=>call.url==='/api/images/batch').options.body);
-  assert.deepEqual(payload,{ids:['image','second'],changes:{add_tag_ids:['shared'],remove_tag_ids:[]}});
+  const dropdown = elements.get('#relation-dropdown');
+  const open = field => body.listeners.click({target:{closest:selector=>selector==='[data-relation-field]'?{dataset:{imageId:'image',relationField:field}}:null}});
+  const toggle = async (value, checked) => {
+    dropdown.listeners.change({target:{closest:selector=>selector==='[data-relation-toggle]'?{dataset:{relationToggle:value},checked}:null}});
+    await new Promise(resolve => setImmediate(resolve));
+    return JSON.parse(calls.filter(call=>call.url==='/api/images/batch').at(-1).options.body);
+  };
+
+  await open('tag_ids');
+  assert.deepEqual(JSON.parse(run('JSON.stringify(state.relationEdit.ids)')), ['image','second']);
+  assert.equal(dropdown.hidden, false);
+  assert.equal(elements.get('#relation-dropdown-title').textContent, 'Tags für 2 Assets');
+  assert.equal(run("relationState('shared')"), 'mixed');
+  assert.deepEqual(await toggle('shared', true), {ids:['image','second'],changes:{add_tag_ids:['shared'],remove_tag_ids:[]}});
+  assert.equal(run("relationState('shared')"), 'on');
+
+  await open('project_ids');
+  assert.equal(run('state.relationEdit.field'), 'project_ids');
+  assert.equal(elements.get('#relation-dropdown-title').textContent, 'Projekte für 2 Assets');
+  assert.equal(run("relationState('beta')"), 'mixed');
+  assert.deepEqual(await toggle('alpha', false), {ids:['image','second'],changes:{add_project_ids:[],remove_project_ids:['alpha']}});
+  assert.equal(run("state.data.images.every(image => !image.project_ids.includes('alpha'))"), true);
+
+  run('closeRelationDropdown()');
+  assert.equal(dropdown.hidden, true);
+  assert.equal(run('state.relationEdit'), null);
+});
+
+test('project status menu saves only visibility and new projects open unpublished', async () => {
+  const { run, elements, calls } = mount();
+  run('openProject()');
+  assert.equal(elements.get('#project-published').checked, false);
+  run(`state.data.projects[0] = { id: 'alpha', slug: 'alpha', title: 'Alpha Studio', client: 'Client', description: 'Text', sort_order: 10, published: 0 };`);
+  const trigger = { dataset: { projectStatus: 'alpha' }, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, getBoundingClientRect: () => ({ left: 10, top: 10, bottom: 40 }) };
+  elements.get('#project-table-body').listeners.click({ target: { closest: selector => selector === '[data-project-status]' ? trigger : null } });
+  assert.equal(elements.get('#status-menu').hidden, false);
+  assert.equal(trigger.attributes['aria-expanded'], 'true');
+  elements.get('#status-menu').listeners.click({ target: { closest: selector => selector === '[data-status-value]' ? { dataset: { statusValue: 'true' } } : null } });
+  await new Promise(resolve => setImmediate(resolve));
+  const payload = JSON.parse(calls.find(call => call.url === '/api/projects').options.body);
+  assert.deepEqual(payload, { id: 'alpha', slug: 'alpha', title: 'Alpha Studio', client: 'Client', description: 'Text', sort_order: 10, published: true });
+  assert.equal(run('state.data.projects[0].published'), 1);
+  assert.equal(elements.get('#status-menu').hidden, true);
 });
 
 test('batch deletion confirms the full selection, keeps it on failure, and clears it after success', async () => {

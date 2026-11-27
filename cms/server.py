@@ -461,13 +461,20 @@ class Handler(SimpleHTTPRequestHandler):
         if "layout_rows" in payload:
             if placements is None or not isinstance(row_count, int) or isinstance(row_count, bool) or not 0 <= row_count <= 1000:
                 raise ValueError("Ungültige Zeilenanzahl")
+        if "published" in payload:
+            published = int(bool(payload["published"]))
+        else:
+            # New projects start unpublished; an update without the field keeps its visibility.
+            with connect(PROJECTS_DB) as db:
+                existing = db.execute("SELECT published FROM projects WHERE id = ?", (project_id,)).fetchone()
+            published = existing["published"] if existing else 0
         values = (
             project_id,
             slugify(str(payload.get("slug") or title)),
             title,
             str(payload.get("client", "")).strip(),
             str(payload.get("description", "")).strip(),
-            int(bool(payload.get("published", True))),
+            published,
             int(payload.get("sort_order", 0)),
         )
         with connect(PROJECTS_DB) as db:
@@ -685,7 +692,7 @@ class Handler(SimpleHTTPRequestHandler):
         image_id = uuid.uuid4().hex
         filename, remote_url = self.write_media_upload(image_id, upload)
         ratio = float(fields.get("aspect_ratio") or 1)
-        published = int(str(fields.get("published", "false")).lower() == "true")
+        published = int(str(fields.get("published", "true")).lower() == "true")
         archived = int(str(fields.get("archived", str(not published))).lower() == "true")
         with connect(IMAGES_DB) as db:
             db.execute(
