@@ -17,19 +17,6 @@ async function start() {
     description.textContent = split[2];
     about.append(description);
   }
-  const footerValues = [['contact', 'Contact'], ['email', ''], ['address', '']];
-  for (const [key, fallback] of footerValues) {
-    const value = settings[`footer_${key}`] ?? fallback;
-    const footerField = document.querySelector(`#footer-${key}`);
-    footerField.textContent = value;
-    if (key === 'contact') {
-      const link = document.createElement('a');
-      link.href = '/imprint.html';
-      link.className = 'footer-imprint';
-      link.textContent = 'Imprint';
-      footerField.append(link);
-    }
-  }
   const baseTitle = 'AD4K — Independent design studio';
   document.title = baseTitle;
   const nav = document.querySelector('.menu');
@@ -63,9 +50,6 @@ async function start() {
   };
   new ResizeObserver(measureMasthead).observe(masthead);
   window.addEventListener('resize', measureMasthead);
-  new ResizeObserver(() => {
-    document.documentElement.style.setProperty('--footer-height', `${document.querySelector('.site-footer').getBoundingClientRect().height}px`);
-  }).observe(document.querySelector('.site-footer'));
   nav.replaceChildren();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   enableTextScramble(reducedMotion);
@@ -673,7 +657,6 @@ async function start() {
   measure();
   openURLView();
   window.addEventListener('hashchange', openURLView);
-  document.querySelector('.studio-close').addEventListener('click', () => transitionTo(active));
   studioView.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); transitionTo(active); } });
   document.querySelector('.studio-logo').addEventListener('click', event => { event.preventDefault(); transitionTo(active); });
   requestAnimationFrame(animate);

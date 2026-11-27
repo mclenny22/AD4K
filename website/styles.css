@@ -15,7 +15,6 @@
   --layout-inset: max(var(--inset), calc((100vw - var(--layout-max-width)) / 2));
   --layout-column: calc((min(100vw - 30px, var(--layout-max-width)) - 30px) / 3);
   --gap: 12.5px;
-  --footer-height: 38px;
   --tile-height: 50vh;
   --tile-width: calc(var(--tile-height) * 4 / 5);
 }
@@ -54,7 +53,7 @@ p { margin: 0; }
 ::highlight(scrambled-text) { color: transparent; }
 .text-scramble-overlay { position: fixed; inset: 0; z-index: 5100; pointer-events: none; }
 .text-scramble-overlay span { position: absolute; text-align: center; }
-.portfolio { position: fixed; inset: auto 0 var(--footer-height); }
+.portfolio { position: fixed; inset: auto 0 0; }
 .rail { width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; scroll-snap-type: none; }
 .rail::-webkit-scrollbar { display: none; }
 .track { display: flex; align-items: flex-end; gap: var(--gap); width: max-content; padding-inline: var(--inset); padding-top: 16px; }
@@ -71,25 +70,23 @@ p { margin: 0; }
 .tile:is(:hover, :focus-visible) .tile-caption::after { content: '●'; position: absolute; right: 0; bottom: 0; }
 .tile:focus-visible { outline-offset: -2px; }
 #status { margin: 0 var(--layout-inset) 30px; }
-.site-footer { min-height: 38px; padding: 15px var(--layout-inset); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; background: var(--paper); color: var(--muted); text-transform: uppercase; }
-.site-footer { position: fixed; z-index: 3500; inset: auto 0 0; }
-.site-footer p { overflow-wrap: anywhere; }
-.footer-imprint { display: inline-block; margin-left: 15px; }
 .imprint-page { overflow-y: auto; }
 .imprint-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; padding: 15px var(--layout-inset); }
 .imprint-header > a:first-child { min-width: 0; overflow: hidden; }
 .imprint-header > a:last-child { flex: none; }
 .imprint-header img { display: block; }
 .imprint-content { margin: 80px var(--layout-inset) 30px; padding-left: calc(var(--layout-column) + 15px); text-transform: uppercase; }
-.imprint-content h1 { font: inherit; font-weight: 500; margin: 0 0 30px; }
-.imprint-content address { font-style: normal; }
+.imprint-content { max-width: calc(var(--layout-column) + 15px + 580px); }
+.imprint-content h1, .imprint-content h2 { font: inherit; font-weight: 500; margin: 0 0 15px; }
+.imprint-content h1 { margin-bottom: 30px; }
+.imprint-content section { margin-bottom: 30px; }
+.imprint-content :is(address, p) { margin: 0; font-style: normal; color: var(--muted); }
+.imprint-content a { color: inherit; }
 @media (max-width: 600px) {
   .imprint-header img { width: 203px; }
   .imprint-content { margin-top: 40px; padding-left: 0; }
 }
-/* Figma uses cap-height trimming; preserve the 38px footer with normal fonts. */
-.site-footer { padding-block: 12.5px; }
-.orbit-gallery { position: fixed; inset: var(--index-top, 89px) 0 var(--footer-height); overflow: hidden; background: var(--paper); cursor: grab; touch-action: none; user-select: none; }
+.orbit-gallery { position: fixed; inset: var(--index-top, 89px) 0 0; overflow: hidden; background: var(--paper); cursor: grab; touch-action: none; user-select: none; }
 .orbit-gallery.pointer-focused:focus { outline: none; }
 .orbit-gallery.is-dragging { cursor: grabbing; }
 .orbit-gallery:focus-visible:not(.pointer-focused) { outline-offset: -4px; }
@@ -116,22 +113,15 @@ p { margin: 0; }
 .project-grid :is(img, video) { width: 100%; aspect-ratio: var(--ratio); height: auto; object-fit: cover; display: block; background: #111; }
 .project-grid.custom-layout { grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: minmax(1vw, auto); gap: 0 15px; }
 .project-grid.custom-layout :is(img, video) { aspect-ratio: auto; }
-.studio-close { display: block; margin-block: 30px 15px; padding: 0; background: transparent; color: var(--muted); text-transform: uppercase; }
-.studio-close:hover { color: inherit; }
 .project-open { --paper: #000; --ink: #fff; --surface: #2a2a2a; }
 .project-open .masthead::before { content: ''; position: absolute; inset: -15px -15px -15px; z-index: -1; background: #000; pointer-events: none; }
 .project-open .logo-dark { display: none; }
 .project-open .logo-light { display: block; }
 .project-open .menu button { color: #fff; }
-.project-open .site-footer { visibility: hidden; }
-/* Index has no footer; the field extends to the viewport bottom. */
-.index-open .site-footer { display: none; }
-.index-open .orbit-gallery { bottom: 0; }
-.studio-detail { position: fixed; inset: var(--index-top, 89px) 0 var(--footer-height); z-index: 3000; overflow-y: auto; background: var(--paper); padding: 80px var(--layout-inset) 30px; }
+.studio-detail { position: fixed; inset: var(--index-top, 89px) 0 0; z-index: 3000; overflow-y: auto; background: var(--paper); padding: 80px var(--layout-inset) 30px; }
 .studio-detail-copy { margin-left: calc(var(--layout-column) + 15px); max-width: 580px; text-transform: uppercase; }
 .studio-detail-copy h1, .studio-detail-copy h2 { font: inherit; font-weight: 500; margin: 0 0 15px; }
 .studio-detail-copy p { color: var(--muted); margin-bottom: 30px; white-space: pre-line; }
-.studio-close { margin-left: calc(var(--layout-column) + 15px); }
 /* Keep the masthead in the background crossfade and slide the page content. */
 ::view-transition { pointer-events: none; }
 .project-transitioning::view-transition-group(root) { animation-duration: 360ms; }
@@ -160,7 +150,6 @@ p { margin: 0; }
   .index-filters { left: 203px; right: 220px; width: auto; }
 }
 @media (max-width: 600px) {
-  :root { --footer-height: 68px; }
   .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 15px; }
   .studio { display: contents; }
   .studio-logo { width: 203px; max-width: 100%; grid-column: 1; grid-row: 1; }
@@ -173,7 +162,6 @@ p { margin: 0; }
   .project-detail .meta-label { display: inline; }
   .tile-caption .caption-values { gap: 4px 15px; }
   .tile-services { opacity: 1; }
-  .site-footer { grid-template-columns: minmax(0, .7fr) minmax(0, 1.4fr) minmax(0, .8fr); gap: 10px; min-height: 68px; padding-block: 15px 30px; }
   .index-filters { position: static; grid-column: 1 / -1; grid-row: 3; margin-top: 25px; width: 100%; padding: 0; justify-content: flex-start; }
   .project-detail-info { grid-template-columns: 1fr; padding-block: 0 40px; }
   .project-detail-info > .project-meta { margin-bottom: 15px; }
@@ -186,7 +174,7 @@ p { margin: 0; }
   .project-grid.custom-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
   .project-grid.custom-layout figure { grid-column: span 1 !important; grid-row: auto !important; }
   .studio-detail { padding-top: 40px; }
-  .studio-detail-copy, .studio-close { margin-left: 0; }
+  .studio-detail-copy { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tile-services, .project-description-panel { transition: none; }
@@ -377,7 +365,7 @@ body {
       justify-content: flex-start;
     }
     & .portfolio {
-      --tile-height: max(1px, min(50vh, calc(100vh - var(--index-top, 240px) - var(--footer-height) - 64px)));
+      --tile-height: max(1px, min(50vh, calc(100vh - var(--index-top, 240px) - 64px)));
       --tile-width: calc(var(--tile-height) * 4 / 5);
     }
   }
@@ -405,7 +393,7 @@ body {
     & .masthead { flex-wrap: wrap; }
     /* About starts on the same left edge as the masthead's studio text. */
     & .studio-detail { padding-left: var(--studio-copy-left, calc(var(--layout-column) + 15px + var(--layout-inset))); }
-    & :is(.studio-detail-copy, .studio-close) { margin-left: 0; }
+    & .studio-detail-copy { margin-left: 0; }
     /* Index filters wrap onto their own row, aligned with the studio copy. */
     & .index-filters {
       position: static;
@@ -416,10 +404,6 @@ body {
       padding: 0 0 0 calc(var(--highlight-logo-height) * 326.816 / 50.923 + 80px);
       justify-content: flex-start;
     }
-  }
-
-  body:has(> .portfolio:not([hidden])) {
-    & .site-footer { display: none; }
   }
 
   body:has(> .project-detail:not([hidden])) {

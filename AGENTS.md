@@ -49,8 +49,7 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   `ad4k-1.json` on its full 446 × 213 canvas. Playback runs once per hover
   or initial load and shows the opening frame for reduced motion.
   The desktop copy retains its 80px grid gap.
-  The wide landing hides the site footer and puts 60vh
-  thumbnails 40px above the viewport bottom.
+  The wide landing puts 60vh thumbnails 40px above the viewport bottom.
   Wide project detail uses the dark alternate masthead and three always-visible
   text blocks above the hero, following Figma node `906:2297`.
   Wide project info aligns with the rail's standard two-line caption, with
@@ -75,9 +74,9 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
 - Typography follows the new screens: 11px / 13px body, 8px / 10px metadata
   labels and 14px / 16px mobile MENU/CLOSE. Waldenburg has a system sans-serif
   fallback until licensed font files are supplied. CMS studio copy splits at
-  its first sentence into dark/light emphasis. Footer fields remain editable
-  under Studio-Informationen and appear in contact/email/address order. Empty
-  CMS fields stay empty; no fabricated contact details are added.
+  its first sentence into dark/light emphasis. The public site has no footer on
+  any view; the CMS footer fields under Studio-Informationen are no longer shown.
+  Empty CMS fields stay empty; no fabricated contact details are added.
 - `website/projects.js` fetches `/api/public` with caching disabled. Only
   published projects with published, unarchived assigned images appear.
   Project titles, descriptions, clients, tags and image alt text come from
@@ -146,7 +145,7 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   For smoothness, edge drift follows the original gentle lens regardless of
   falloff, separation uses soft (non-flipping) push directions over 24 passes,
   and settling eases over 160ms (position/opacity) and 220ms (scale).
-  Index hides the site footer and the field runs to the viewport bottom.
+  The Index field runs to the viewport bottom.
   At 600px wide or less the field scrolls vertically only: horizontal drag,
   wheel/Shift-wheel and Left/Right are ignored. It wraps on both axes and retains its top/bottom fade,
   800px image cap, fixed 80% chaos and 2px corners. CMS tag chips (currently always
@@ -222,9 +221,11 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   from Index; explicit image links still open their selected asset as hero. Hidden heroes use a quiet
   page transition and retain the normal source focus/history restoration.
 - No frontend framework, package dependencies or frontend build is required.
-- `website/imprint.html` is the static imprint page, linked from the masthead
-  and site footer and included in the upload build. It lists Lennard Makosch,
-  Wrangelstr. 79, Berlin; the studio contact address is a separate CMS setting.
+- `website/imprint.html` is the static German Impressum, linked from the masthead
+  and included in the upload build: provider details under § 5 DDG (Lennard
+  Makosch, AD4K, Wrangelstr. 79, 10997 Berlin), contact email, the § 18 Abs. 2 MStV
+  responsible person, consumer dispute and short liability/copyright notes. The About
+  view has no Back link.
 - Link previews use static Open Graph and social-card metadata in the initial
   `website/index.html` head, so crawlers do not need JavaScript or CMS access.
   `website/assets/social-preview.png` is a 1200 × 630 logo-only card rendered
