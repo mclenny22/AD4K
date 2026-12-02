@@ -1,4 +1,4 @@
-# JDDL
+# AD4K
 
 A horizontal portfolio and integrated content workspace. The public website and
 password-protected editor share a dependency-free Python server and two SQLite
