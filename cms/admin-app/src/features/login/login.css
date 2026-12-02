@@ -1,0 +1,4 @@
+.login-view { display: grid; min-height: 100svh; place-items: center; padding: var(--spacing-6); }
+.login-card { display: grid; gap: var(--spacing-4); width: min(100%, 380px); padding: var(--spacing-8); box-shadow: var(--shadow-low); }
+.login-card__title { font-size: var(--text-heading-2-size); font-weight: var(--text-heading-2-weight); line-height: var(--text-heading-2-leading); }
+.login-card__text { margin-top: calc(-1 * var(--spacing-3)); color: var(--color-text-secondary); font-size: var(--text-supporting-size); }

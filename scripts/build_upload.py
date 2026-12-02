@@ -25,6 +25,22 @@ WEBSITE_FILES = (
 )
 
 
+def build_admin():
+    """Rebuild the React editor into cms/admin/ when Node is available.
+
+    cms/admin/ is committed, so a machine without Node still deploys the last build.
+    """
+    app = CMS / 'admin-app'
+    if not shutil.which('npm'):
+        print('npm not found: deploying the committed editor build in cms/admin/.')
+    elif not (app / 'node_modules').exists():
+        subprocess.run(['npm', 'ci', '--no-fund', '--no-audit'], cwd=app, check=True)
+    if shutil.which('npm'):
+        subprocess.run(['npm', 'run', 'build'], cwd=app, check=True)
+    if not (CMS / 'admin' / 'admin.html').is_file():
+        raise SystemExit('cms/admin/admin.html is missing. Run `npm run build` in cms/admin-app.')
+
+
 def copy_site(package):
     """Public website and CMS editor assets. Media lives only in the server's uploads/."""
     for name in WEBSITE_FILES:
@@ -61,6 +77,7 @@ def build():
     # Assemble in the system temp folder, outside iCloud Drive, then update
     # OUTPUT in place: only changed files are written and the folder itself is
     # never deleted or renamed, so iCloud leaves no "tmp…" or "… 2" copies.
+    build_admin()
     with TemporaryDirectory() as temporary:
         package = Path(temporary) / OUTPUT.name
         package.mkdir()

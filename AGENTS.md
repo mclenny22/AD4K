@@ -10,8 +10,9 @@ Layout (see `README.md` for a plain-language map):
   View Transitions, line-mask text reveal, 3/2/1-column work grid, big animated
   footer logo with the Lottie data inlined) served at `/lab/`; it reads
   `/api/public` and is not linked from the main site.
-- `cms/`: `server.py` (CMS + APIs), `admin/` (editor UI, served at
-  `/admin-assets/`), `seed/` (`content.json` and 22 generated colour sample images for local
+- `cms/`: `server.py` (CMS + APIs), `admin-app/` (React + Vite + TypeScript
+  source of the editor UI), `admin/` (its committed build: `admin.html` served at
+  `/admin`, hashed bundles at `/admin-assets/assets/`; never edit by hand), `seed/` (`content.json` and 22 generated colour sample images for local
   databases and tests; never uploaded),
   `strato/` (PHP/Apache/MariaDB adapter), `preview.py`.
 - `scripts/build_upload.py`: builds the ignored `upload-to-webspace/`, the only
@@ -25,7 +26,8 @@ Retired prototypes and the removed Vercel deployment are recoverable from Git
 history using `docs/HISTORY.md`.
 
 Run `python3 server.py` from the workspace root. No dependency installation or
-frontend build is required. The dependency-free Python 3.9+ server exposes the
+frontend build is required to run it (the editor build in `cms/admin/` is
+committed). The dependency-free Python 3.9+ server exposes the
 public site at `/`, the editor at `/admin`, and APIs at `/api/*`, defaulting to
 `http://127.0.0.1:4174`. A local admin password is generated in the ignored
 `data/admin.password` file unless `ADMIN_PASSWORD` is set.
@@ -237,7 +239,8 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   omits the hero on default project visits (`#project/<slug>`), including
   from Index; explicit image links still open their selected asset as hero. Hidden heroes use a quiet
   page transition and retain the normal source focus/history restoration.
-- No frontend framework, package dependencies or frontend build is required.
+- The public website has no frontend framework, package dependencies or build.
+  Only the editor (`cms/admin-app/`) uses React, Vite and npm packages.
 - `website/imprint.html` is the static German Impressum, linked from the masthead
   and included in the upload build: provider details under § 5 DDG (Lennard
   Makosch, AD4K, Wrangelstr. 79, 10997 Berlin), contact email, the § 18 Abs. 2 MStV
@@ -287,16 +290,32 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   Category counts include only still images in the chosen project. Exports open
   a print-optimized A4 landscape document with a cover
   and project pages containing up to five ratio-preserving images each.
-- Admin controls restyle the existing markup with Astryx Neutral design tokens
-  (astryx.atmeta.com; `--color-*`, `--spacing-*`, `--radius-*`, `--size-element-*`,
-  `--duration-*`/`--ease-*` on `.admin-page` in `cms/admin/styles.css`). No Astryx
-  package or React is used. Figtree is named first in the font stack but is not loaded;
-  the system sans-serif renders until font files are self-hosted. Navigation is a
+- The editor is a React 19 + Vite + TypeScript app in `cms/admin-app/`
+  (`npm run dev` at http://localhost:5173/admin-assets/admin.html, proxying the CMS
+  given by `CMS_URL`, default 127.0.0.1:4174; `npm run build` builds in the system
+  temp folder and rsyncs into `cms/admin/` with 644/755 modes; `npm test` runs
+  Vitest). Every screen composes the component kit in `src/components/` (Button,
+  IconButton, Field, TextInput, TextArea, Select, Checkbox, ChipGroup, Badge,
+  Dialog, ConfirmDialog, Drawer, Menu/ActionMenu, Popover, CheckListPopover,
+  MultiCombobox, Toast, PageHeader, EmptyState, AdminLogo) styled only with Astryx
+  Neutral tokens: `src/styles/astryx-neutral.css` is generated verbatim from
+  `@astryxdesign/core@0.7.17` base scales and `@astryxdesign/theme-neutral@0.7.17`
+  `dist/theme.css` (selector changed from `@scope` to `:root`; regenerate, don't
+  hand-edit). Component specs follow the Astryx sources (Button 32px, neutral
+  secondary fill, overlay hover, 0.98 press; inputs with emphasized border and
+  accent focus border; radius-element controls; shadow-med popovers; shadow-high
+  dialogs). Screens never style controls themselves. Figtree (OFL) is self-hosted
+  from the theme package. No Astryx runtime package is used. Layout-editor logic
+  lives in the pure `features/editor/layoutModel.ts`; export logic in
+  `features/export/portfolio.ts`; both share `website/project-view.js` through the
+  `@website` alias. The four tabs use `#assets`, `#projects`, `#export` and
+  `#studio` hashes. Deletions use ConfirmDialog instead of `confirm()`. The
+  retired footer fields are not shown in Studio-Informationen. Navigation is a
   side nav beside a raised content surface; below 901px it becomes a sticky top bar,
   and the project editor's sticky header only offsets itself in that layout.
   The side nav's brand link shows the studio logo animation instead of text (112px
-  wide, 84px in the narrow top bar; `cms/admin/admin-logo.js`, reusing
-  `/assets/ad4k-1.json` and the local Lottie player). It plays once on load and on
+  wide, 84px in the narrow top bar; `AdminLogo.tsx` loads the site's local Lottie
+  player from `/assets/` on first use and reuses `/assets/ad4k-1.json`). It plays once on load and on
   each non-touch hover, and stays on its opening frame for reduced motion.
   `docs/prototypes/admin-astryx.html` is the standalone dummy-data prototype. Project
   creation/editing replaces the main content with a full-page editor, keeping
@@ -376,8 +395,11 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
 
 - Tracked prototype files were removed from the working tree on 6 October 2026.
   Read `docs/HISTORY.md` for their Git commit and recovery commands.
-- Active code has no Node packages or frontend build. Node is only needed for
-  frontend verification.
+- The public site has no Node packages or build. Node 20+ (Homebrew `node`) is
+  needed for frontend verification and for building the editor; the deploy build
+  runs `npm run build` when npm is available and otherwise ships the committed
+  `cms/admin/`. `node_modules` carries the `com.apple.fileprovider.ignore#P`
+  attribute so iCloud does not sync it.
 
 ## Verification and working rules
 
@@ -386,6 +408,7 @@ Run from the repository root:
 ```sh
 python3 -m unittest discover -s tests -p 'test_*.py'
 node --test tests/*.test.mjs
+(cd cms/admin-app && npm run typecheck && npm test)
 ```
 
 Backend tests use temporary storage and an ephemeral local HTTP server; never

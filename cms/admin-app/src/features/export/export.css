@@ -1,0 +1,6 @@
+.export-config { display: grid; grid-template-columns: minmax(220px, .7fr) minmax(420px, 1.8fr); gap: var(--spacing-5); margin-bottom: var(--spacing-6); padding: var(--spacing-5); }
+.export-config__fields { display: grid; gap: var(--spacing-4); align-content: start; min-width: 0; }
+.export-summary { font-weight: var(--font-weight-medium); }
+.export-table .col-select { width: 44px; }
+.export-table .col-thumb { width: 72px; }
+@media (max-width: 900px) { .export-config { grid-template-columns: 1fr; } }

@@ -6,6 +6,11 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["server.py"],
       "port": 4174
+    },
+    {
+      "name": "admin-dev",
+      "url": "http://localhost:5173",
+      "port": 5173
     }
   ]
 }

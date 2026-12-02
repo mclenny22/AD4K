@@ -1,0 +1,43 @@
+/* Astryx AppShell: side navigation beside a raised content surface. */
+.admin-shell { --sidenav-width: 232px; display: grid; grid-template-columns: var(--sidenav-width) minmax(0, 1fr); min-height: 100svh; }
+.admin-nav { position: sticky; z-index: 20; top: 0; display: flex; flex-direction: column; gap: var(--spacing-0-5); height: 100svh; padding: var(--spacing-3); overflow-y: auto; }
+.admin-nav__brand { display: flex; align-items: center; height: 54px; margin-bottom: var(--spacing-3); padding: 0 var(--spacing-3); border-radius: var(--radius-element); color: inherit; text-decoration: none; }
+.admin-nav__logo { display: block; width: 112px; height: 54px; margin-left: calc(-1 * var(--spacing-3)); }
+.admin-nav__logo svg { display: block; }
+.admin-nav__tabs, .admin-nav__account { display: grid; gap: var(--spacing-0-5); }
+.admin-nav__account { margin-top: auto; }
+.admin-nav__item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  width: 100%;
+  height: var(--size-element-lg);
+  padding: 0 var(--spacing-3);
+  border: 0;
+  border-radius: var(--radius-element);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-size);
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) { .admin-nav__item:hover { background: var(--color-overlay-hover); color: var(--color-text-primary); } }
+.admin-nav__item[aria-current="page"] { background: var(--color-background-surface); color: var(--color-text-primary); font-weight: var(--font-weight-medium); box-shadow: var(--shadow-low); }
+.admin-main { min-width: 0; margin: var(--spacing-3) var(--spacing-3) var(--spacing-3) 0; padding: var(--spacing-8); border: 1px solid var(--color-border); border-radius: var(--radius-container); background: var(--color-background-surface); }
+.admin-main > section { max-width: 1360px; margin: 0 auto; }
+
+@media (max-width: 900px) {
+  .admin-shell { grid-template-columns: minmax(0, 1fr); }
+  .admin-nav { display: grid; grid-template-columns: 1fr auto; gap: var(--spacing-2) var(--spacing-4); height: auto; padding: var(--spacing-3) var(--spacing-4); overflow: visible; border-bottom: 1px solid var(--color-border); background: var(--color-background-body); }
+  .admin-nav__brand { height: 40px; margin: 0; padding: 0; }
+  .admin-nav__logo { width: 84px; height: 40px; margin-left: -10px; }
+  .admin-nav__tabs { grid-column: 1 / -1; grid-row: 2; display: flex; overflow-x: auto; }
+  .admin-nav__tabs .admin-nav__item { width: auto; flex: none; }
+  .admin-nav__account { display: flex; grid-row: 1; grid-column: 2; margin: 0; }
+  .admin-nav__account .admin-nav__item { width: auto; height: var(--size-element-md); }
+  .admin-main { margin: var(--spacing-3); padding: var(--spacing-5); }
+}
+@media (max-width: 560px) { .admin-nav__site { display: none !important; } }

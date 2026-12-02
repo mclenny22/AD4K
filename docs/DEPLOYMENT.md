@@ -16,7 +16,7 @@
 `python3 scripts/build_upload.py` generates `upload-to-webspace/` with:
 
 - the public website files and `assets/` (from `website/`)
-- `admin-assets/` (from `cms/admin/`)
+- `admin-assets/` (from `cms/admin/`, the React editor build; `build_upload.py` rebuilds it from `cms/admin-app/` first when npm is installed)
 - `api.php`, `.htaccess` and `.user.ini` (from `cms/strato/`)
 - `private/`: `.htaccess` (deny all), `dispatch.py`, the CMS code in `private/cms/server.py`, and PyMySQL
 

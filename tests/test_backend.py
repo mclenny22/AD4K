@@ -1,6 +1,7 @@
 import base64
 import http.client
 import json
+import re
 import secrets
 import tempfile
 import threading
@@ -235,9 +236,12 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertNotIn(b'RIN TOUR', page)
         self.assertIn(b'scroll-snap-type', self.request('GET', '/styles.css')[2])
         admin = self.request('GET', '/admin')[2]
-        self.assertIn(b'/admin-assets/styles.css', admin)
-        self.assertIn(b'/admin-assets/admin.js', admin)
-        self.assertEqual(self.request('GET', '/admin-assets/admin.js')[0], 200)
+        self.assertIn(b'<div id="root"></div>', admin)
+        # The built React editor references hashed bundles under /admin-assets/assets/.
+        bundles = re.findall(rb'/admin-assets/assets/[\w.-]+\.(?:js|css)', admin)
+        self.assertEqual(len(bundles), 2, admin)
+        for bundle in bundles:
+            self.assertEqual(self.request('GET', bundle.decode())[0], 200, bundle)
         self.assertEqual(self.request('HEAD', '/')[2], b'')
         for path in ['/data/projects.db', '/data/session.secret', '/archive/V1/server.py', '/cms/server.py', '/admin-assets/../server.py']:
             self.assertEqual(self.request('GET', path)[0], 404, path)

@@ -1,0 +1,10 @@
+.projects-table .col-drag { width: 48px; }
+.projects-table .col-count { width: 80px; }
+.projects-table .col-status { width: 190px; }
+.ax-table .col-action { width: 60px; text-align: right; }
+.cell-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drag-handle { display: grid; place-items: center; width: var(--size-element-sm); height: var(--size-element-md); padding: 0; border: 0; border-radius: var(--radius-inner); background: transparent; color: var(--color-icon-disabled); cursor: grab; touch-action: none; }
+.drag-handle .ax-icon { width: 16px; height: 20px; }
+@media (hover: hover) { .drag-handle:hover { background: var(--color-overlay-hover); color: var(--color-icon-primary); } }
+.drag-handle:disabled { opacity: .4; cursor: wait; }
+.is-reordering, .is-reordering * { cursor: grabbing !important; user-select: none; }
