@@ -304,8 +304,10 @@ Run `python3 server.py --preview` for a read-only placeholder portfolio at
   hand-edit). Component specs follow the Astryx sources (Button 32px, neutral
   secondary fill, overlay hover, 0.98 press; inputs with emphasized border and
   accent focus border; radius-element controls; shadow-med popovers; shadow-high
-  dialogs). Screens never style controls themselves. Figtree (OFL) is self-hosted
-  from the theme package. No Astryx runtime package is used. Layout-editor logic
+  dialogs). Screens never style controls themselves. The only deviation from the
+  Neutral tokens is the typeface: `src/styles/base.css` overrides
+  `--font-family-body`/`-heading` with the system sans (-apple-system / SF Pro)
+  and Inter as fallback; Figtree is not used and no font files are bundled. No Astryx runtime package is used. Layout-editor logic
   lives in the pure `features/editor/layoutModel.ts`; export logic in
   `features/export/portfolio.ts`; both share `website/project-view.js` through the
   `@website` alias. The four tabs use `#assets`, `#projects`, `#export` and
