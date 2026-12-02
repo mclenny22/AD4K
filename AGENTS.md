@@ -5,7 +5,11 @@
 The workspace root is the Git repository for `https://github.com/mclenny22/JDDL.git`.
 Layout (see `README.md` for a plain-language map):
 
-- `website/`: public portfolio (HTML/CSS/JS, `assets/`).
+- `website/`: public portfolio (HTML/CSS/JS, `assets/`). `website/lab/index.html`
+  is an unlisted, noindex single-file test page (Framer-style page slide via
+  View Transitions, line-mask text reveal, 3/2/1-column work grid, big animated
+  footer logo with the Lottie data inlined) served at `/lab/`; it reads
+  `/api/public` and is not linked from the main site.
 - `cms/`: `server.py` (CMS + APIs), `admin/` (editor UI, served at
   `/admin-assets/`), `seed/` (`content.json` and 22 generated colour sample images for local
   databases and tests; never uploaded),

@@ -30,6 +30,8 @@ def copy_site(package):
     for name in WEBSITE_FILES:
         shutil.copy2(WEBSITE / name, package / name)
     shutil.copytree(WEBSITE / 'assets', package / 'assets', ignore=shutil.ignore_patterns('.DS_Store'))
+    # Unlisted, noindex test page at /lab/.
+    shutil.copytree(WEBSITE / 'lab', package / 'lab', ignore=shutil.ignore_patterns('.DS_Store'))
     shutil.copytree(CMS / 'admin', package / 'admin-assets', ignore=shutil.ignore_patterns('.DS_Store'))
 
 
